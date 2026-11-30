@@ -683,8 +683,8 @@ async function playFull(){
 function blitzTimeout(){
   if(!game || game.phase !== 'placing') return;
   game.placement = null; game.deadline = null;
-  clearTimeout(ui.introT);
   if(game.mode === 'oj'){ ojGuess(null); return; }
+  stopSong();
   game.challenges = [];
   resolveTurn();
   game.result.timedOut = true;
@@ -743,9 +743,17 @@ function buyCard(){
   render();
 }
 
+// Song anhalten, sobald getippt wurde (Platzierung, Zeitablauf, Älter/Jünger)
+function stopSong(){
+  clearTimeout(ui.introT);
+  ui.playing = false;
+  if(!game.cfg.demo && SP.connected()) SP.pause().catch(() => {});
+}
+
 function confirmPlacement(){
   if(game.placement == null){ toast('Erst eine Position antippen.', true); return; }
   game.deadline = null;
+  stopSong();
   const others = game.teams.some((t, i) => i !== game.turn && t.tokens > 0);
   game.phase = others ? 'challenge' : 'reveal';
   if(!others) resolveTurn();
@@ -854,7 +862,7 @@ function newOJ(){
 }
 function ojGuess(dir){
   if(game.phase !== 'placing') return;
-  clearTimeout(ui.introT);
+  stopSong();
   const a = game.anchor.year, b = game.current.year;
   const ok = dir === 'older' ? b <= a : dir === 'younger' ? b >= a : false;
   game.songs++;
