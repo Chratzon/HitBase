@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120c24">
+<title>HitBase</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#120c24; --bg2:#1c1436; --card:#251c47; --line:#3a2f66;
+  --text:#f4f1ff; --muted:#a79fcc; --pink:#ff4d8d; --cyan:#22d3ee; --yellow:#facc15; --lime:#a3e635;
+  --ok:#34d399; --bad:#f87171; --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:560px;margin:0 auto;padding:16px 14px 110px}
+h1{font-size:2.2rem;margin:.2em 0 .1em;letter-spacing:-.02em}
+h2{font-size:1.3rem;margin:1.2em 0 .5em}
+h3{font-size:1.05rem;margin:1em 0 .4em}
+p{line-height:1.45}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.logo{background:linear-gradient(90deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:var(--r);padding:15px 16px;font-size:1.05rem;font-weight:650;color:var(--text);background:var(--card);margin:8px 0;cursor:pointer;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(90deg,var(--pink),#c026d3);color:#fff}
+.btn.cyan{background:linear-gradient(90deg,#0891b2,var(--cyan));color:#06202a}
+.btn.ghost{background:transparent;border:1.5px solid var(--line)}
+.btn.small{padding:10px 12px;font-size:.92rem;font-weight:600}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+label{display:block;font-size:.9rem;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=number],select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1rem}
+.check{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--text);font-size:1rem}
+.check input{width:22px;height:22px;accent-color:var(--pink)}
+.status{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.dot.on{background:var(--ok)}
+code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:.85rem;word-break:break-all}
+/* Scoreboard */
+.scores{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.score{border-radius:12px;padding:8px 6px;background:var(--bg2);border:2px solid transparent;text-align:center;cursor:pointer;min-width:0}
+.score.active{border-color:var(--c);box-shadow:0 0 14px -4px var(--c)}
+.score .nm{font-weight:700;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c)}
+.score .vals{font-size:.85rem;margin-top:2px}
+.turnhead{text-align:center;margin:12px 0 6px}
+.turnhead .who{font-size:1.6rem;font-weight:800}
+.turnhead .what{color:var(--muted)}
+/* Mystery */
+.mystery{margin:12px auto;width:190px;height:190px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:conic-gradient(from 0deg,var(--pink),var(--cyan),var(--yellow),var(--pink));position:relative;overflow:hidden}
+.mystery::after{content:"";position:absolute;inset:6px;border-radius:19px;background:var(--bg2)}
+.mystery>*{position:relative;z-index:1}
+.mystery .q{font-size:4.5rem;font-weight:900}
+.mystery.playing .q{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.reveal{margin:12px auto;max-width:320px;border-radius:24px;padding:16px;text-align:center;background:var(--bg2);border:2px solid var(--line);animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.85) rotateY(70deg);opacity:0}}
+.reveal img{width:140px;height:140px;border-radius:14px;object-fit:cover;display:block;margin:0 auto 10px}
+.reveal .yr{font-size:3.2rem;font-weight:900;line-height:1}
+.reveal .tt{font-size:1.15rem;font-weight:700;margin-top:6px}
+.reveal .ar{color:var(--muted)}
+.result{border-radius:14px;padding:12px;margin:10px 0;font-weight:650;text-align:center}
+.result.ok{background:rgba(52,211,153,.15);color:var(--ok)}
+.result.bad{background:rgba(248,113,113,.15);color:var(--bad)}
+/* Timeline */
+.tl{margin:8px 0}
+.tcard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:8px 12px;border-left:5px solid var(--c,var(--line))}
+.tcard .y{font-size:1.35rem;font-weight:800;min-width:56px}
+.tcard .i{min-width:0}
+.tcard .i div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .i .a{color:var(--muted);font-size:.85rem}
+.tcard.new{outline:2px solid var(--yellow)}
+.slot{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:38px;margin:5px 0;border:2px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.85rem;cursor:pointer;padding:4px}
+.slot.sel{border-style:solid;border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--text)}
+.slot.dis{opacity:.35;pointer-events:none}
+.slot.ro{cursor:default}
+.slot.correct{border-color:var(--ok);border-style:solid}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.8rem;font-weight:700;color:#120c24;background:var(--c)}
+.chip.x{opacity:.65;text-decoration:line-through}
+.controls{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 14px calc(12px + env(safe-area-inset-bottom));z-index:8}
+.controls .inner{max-width:560px;margin:0 auto}
+.player{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.player .btn{width:auto;flex:1;margin:0;padding:11px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#2d2357;border:1px solid var(--line);padding:12px 16px;border-radius:14px;z-index:50;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:.95rem}
+.toast.err{border-color:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(5,3,12,.75);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:var(--bg2);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+.teamrow{display:flex;gap:8px;align-items:center;margin:8px 0}
+.teamrow .sw{width:14px;height:44px;border-radius:6px;background:var(--c);flex:0 0 14px}
+.teamrow input{flex:1}
+.list .it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.list .it img{width:40px;height:40px;border-radius:6px;object-fit:cover}
+.list .it .i{flex:1;min-width:0}
+.list .it .i div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .it input{width:82px;flex:0 0 82px;padding:8px}
+.winner{text-align:center;padding:30px 0}
+.winner .cup{font-size:5rem}
+.chal{display:flex;align-items:center;gap:8px;margin:6px 0}
+.chal .nm{flex:1;font-weight:700;color:var(--c)}
+.chal .btn{width:auto;margin:0}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;border-radius:9px;padding:10px;background:transparent;color:var(--muted);font-weight:650;font-size:.95rem}
+.seg button.on{background:var(--card);color:var(--text)}
+ol.rules li{margin:6px 0;line-height:1.4}
+.blitz{position:relative;height:30px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.blitz .bar{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--yellow),var(--pink));transition:width .2s linear}
+.blitz span{position:relative;display:block;text-align:center;line-height:28px;font-weight:800}
+.blitz.hot .bar{background:var(--bad)}
+.blitz.hot span{animation:pulse .5s ease-in-out infinite}
+.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--card);color:var(--muted)}
+.ojpair{display:flex;gap:10px;align-items:stretch;margin:12px 0}
+.ojpair .reveal{flex:1;margin:0;padding:12px 8px;max-width:none}
+.ojpair .reveal .yr{font-size:2.3rem}
+.ojpair .reveal .tt{font-size:.98rem}
+.ojpair .reveal img{width:96px;height:96px}
+.ojpair .vs{align-self:center;font-weight:900;color:var(--muted)}
+.lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.known{border-color:var(--cyan)}
+.big2{display:flex;gap:10px}
+.big2 .btn{flex:1;flex-direction:column;gap:2px;padding:18px 8px;font-size:1.2rem}
+.big2 .btn small{font-size:.8rem;font-weight:500;opacity:.85}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* =========================================================
+   HitBase – Musik-Zeitleisten-Partyspiel mit Spotify
+   ========================================================= */
+
+// ---------- Speicher ----------
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('hb.'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('hb.'+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('hb.'+k); }catch(e){} }
+};
+
+// ---------- Eingebaute Songliste: [Titel, Interpret, Jahr, 'de'|'int'] ----------
+const SONGS_RAW = [
+['Rock Around the Clock','Bill Haley & His Comets',1954,'int'],
+['Jailhouse Rock','Elvis Presley',1957,'int'],
+['Johnny B. Goode','Chuck Berry',1958,'int'],
+['Hit the Road Jack','Ray Charles',1961,'int'],
+['Stand by Me','Ben E. King',1961,'int'],
+['Twist and Shout','The Beatles',1963,'int'],
+['I Want to Hold Your Hand','The Beatles',1963,'int'],
+['My Girl','The Temptations',1964,'int'],
+['(I Can\'t Get No) Satisfaction','The Rolling Stones',1965,'int'],
+['California Dreamin\'','The Mamas & the Papas',1965,'int'],
+['Marmor, Stein und Eisen bricht','Drafi Deutscher',1965,'de'],
+['Good Vibrations','The Beach Boys',1966,'int'],
+['Paint It Black','The Rolling Stones',1966,'int'],
+['Respect','Aretha Franklin',1967,'int'],
+['What a Wonderful World','Louis Armstrong',1967,'int'],
+['Hey Jude','The Beatles',1968,'int'],
+['Born to Be Wild','Steppenwolf',1968,'int'],
+['Mrs. Robinson','Simon & Garfunkel',1968,'int'],
+['Proud Mary','Creedence Clearwater Revival',1969,'int'],
+['Sweet Caroline','Neil Diamond',1969,'int'],
+['Mendocino','Michael Holm',1969,'de'],
+['Let It Be','The Beatles',1970,'int'],
+['Bridge over Troubled Water','Simon & Garfunkel',1970,'int'],
+['Imagine','John Lennon',1971,'int'],
+['Stairway to Heaven','Led Zeppelin',1971,'int'],
+['American Pie','Don McLean',1971,'int'],
+['Take Me Home, Country Roads','John Denver',1971,'int'],
+['Smoke on the Water','Deep Purple',1972,'int'],
+['Superstition','Stevie Wonder',1972,'int'],
+['Fiesta Mexicana','Rex Gildo',1972,'de'],
+['Ich hab\' die Liebe geseh\'n','Vicky Leandros',1972,'de'],
+['Waterloo','ABBA',1974,'int'],
+['Sweet Home Alabama','Lynyrd Skynyrd',1974,'int'],
+['Griechischer Wein','Udo Jürgens',1974,'de'],
+['Über den Wolken','Reinhard Mey',1974,'de'],
+['Tränen lügen nicht','Michael Holm',1974,'de'],
+['Theo, wir fahr\'n nach Lodz','Vicky Leandros',1974,'de'],
+['Bohemian Rhapsody','Queen',1975,'int'],
+['Mamma Mia','ABBA',1975,'int'],
+['Er gehört zu mir','Marianne Rosenberg',1975,'de'],
+['Dancing Queen','ABBA',1976,'int'],
+['Daddy Cool','Boney M.',1976,'int'],
+['Aber bitte mit Sahne','Udo Jürgens',1976,'de'],
+['Ein Bett im Kornfeld','Jürgen Drews',1976,'de'],
+['Skifoan','Wolfgang Ambros',1976,'de'],
+['Stayin\' Alive','Bee Gees',1977,'int'],
+['We Will Rock You','Queen',1977,'int'],
+['Ma Baker','Boney M.',1977,'int'],
+['Rasputin','Boney M.',1978,'int'],
+['Y.M.C.A.','Village People',1978,'int'],
+['I Will Survive','Gloria Gaynor',1978,'int'],
+['Le Freak','Chic',1978,'int'],
+['September','Earth, Wind & Fire',1978,'int'],
+['Kreuzberger Nächte','Gebrüder Blattschuss',1978,'de'],
+['Highway to Hell','AC/DC',1979,'int'],
+['Another Brick in the Wall, Pt. 2','Pink Floyd',1979,'int'],
+['Video Killed the Radio Star','The Buggles',1979,'int'],
+['Don\'t Stop \'Til You Get Enough','Michael Jackson',1979,'int'],
+['Moskau','Dschinghis Khan',1979,'de'],
+['Dschinghis Khan','Dschinghis Khan',1979,'de'],
+['Another One Bites the Dust','Queen',1980,'int'],
+['Back in Black','AC/DC',1980,'int'],
+['Call Me','Blondie',1980,'int'],
+['Tainted Love','Soft Cell',1981,'int'],
+['Don\'t Stop Believin\'','Journey',1981,'int'],
+['Skandal im Sperrbezirk','Spider Murphy Gang',1981,'de'],
+['Polonäse Blankenese','Gottlieb Wendehals',1981,'de'],
+['Eye of the Tiger','Survivor',1982,'int'],
+['Africa','Toto',1982,'int'],
+['Ein bisschen Frieden','Nicole',1982,'de'],
+['Da Da Da','Trio',1982,'de'],
+['Ich war noch niemals in New York','Udo Jürgens',1982,'de'],
+['Sternenhimmel','Hubert Kah',1982,'de'],
+['Ich will Spaß','Markus',1982,'de'],
+['Sweet Dreams (Are Made of This)','Eurythmics',1983,'int'],
+['Girls Just Want to Have Fun','Cyndi Lauper',1983,'int'],
+['Karma Chameleon','Culture Club',1983,'int'],
+['99 Luftballons','Nena',1983,'de'],
+['Bruttosozialprodukt','Geier Sturzflug',1983,'de'],
+['Codo','DÖF',1983,'de'],
+['Wahnsinn','Wolfgang Petry',1983,'de'],
+['Wake Me Up Before You Go-Go','Wham!',1984,'int'],
+['Purple Rain','Prince',1984,'int'],
+['Like a Virgin','Madonna',1984,'int'],
+['Born in the U.S.A.','Bruce Springsteen',1984,'int'],
+['Männer','Herbert Grönemeyer',1984,'de'],
+['Fürstenfeld','S.T.S.',1984,'de'],
+['Tausend Mal berührt','Klaus Lage Band',1984,'de'],
+['Everybody Wants to Rule the World','Tears for Fears',1985,'int'],
+['Don\'t You (Forget About Me)','Simple Minds',1985,'int'],
+['Rock Me Amadeus','Falco',1985,'de'],
+['Livin\' on a Prayer','Bon Jovi',1986,'int'],
+['The Final Countdown','Europe',1986,'int'],
+['Junimond','Rio Reiser',1986,'de'],
+['Never Gonna Give You Up','Rick Astley',1987,'int'],
+['Don\'t Worry Be Happy','Bobby McFerrin',1988,'int'],
+['Westerland','Die Ärzte',1988,'de'],
+['Hier kommt Alex','Die Toten Hosen',1988,'de'],
+['Like a Prayer','Madonna',1989,'int'],
+['Ice Ice Baby','Vanilla Ice',1990,'int'],
+['U Can\'t Touch This','MC Hammer',1990,'int'],
+['Verdammt, ich lieb\' dich','Matthias Reim',1990,'de'],
+['Smells Like Teen Spirit','Nirvana',1991,'int'],
+['Black or White','Michael Jackson',1991,'int'],
+['Losing My Religion','R.E.M.',1991,'int'],
+['I Will Always Love You','Whitney Houston',1992,'int'],
+['Rhythm Is a Dancer','Snap!',1992,'int'],
+['Die da!?!','Die Fantastischen Vier',1992,'de'],
+['What Is Love','Haddaway',1993,'int'],
+['Mr. Vain','Culture Beat',1993,'int'],
+['The Rhythm of the Night','Corona',1993,'int'],
+['Schrei nach Liebe','Die Ärzte',1993,'de'],
+['Zombie','The Cranberries',1994,'int'],
+['Scatman (Ski-Ba-Bop-Ba-Dop-Bop)','Scatman John',1994,'int'],
+['Mädchen','Lucilectric',1994,'de'],
+['Wonderwall','Oasis',1995,'int'],
+['Gangsta\'s Paradise','Coolio',1995,'int'],
+['Children','Robert Miles',1995,'int'],
+['Lemon Tree','Fool\'s Garden',1995,'de'],
+['Wannabe','Spice Girls',1996,'int'],
+['Freed from Desire','Gala',1996,'int'],
+['Coco Jamboo','Mr. President',1996,'int'],
+['Jein','Fettes Brot',1996,'de'],
+['Zehn kleine Jägermeister','Die Toten Hosen',1996,'de'],
+['Barbie Girl','Aqua',1997,'int'],
+['Everybody (Backstreet\'s Back)','Backstreet Boys',1997,'int'],
+['My Heart Will Go On','Céline Dion',1997,'int'],
+['Angels','Robbie Williams',1997,'int'],
+['Du hast','Rammstein',1997,'de'],
+['...Baby One More Time','Britney Spears',1998,'int'],
+['Believe','Cher',1998,'int'],
+['Mambo No. 5 (A Little Bit of...)','Lou Bega',1999,'int'],
+['Livin\' la Vida Loca','Ricky Martin',1999,'int'],
+['Sandstorm','Darude',1999,'int'],
+['Kernkraft 400','Zombie Nation',1999,'de'],
+['MfG','Die Fantastischen Vier',1999,'de'],
+['Anton aus Tirol','DJ Ötzi',1999,'de'],
+['It\'s My Life','Bon Jovi',2000,'int'],
+['Oops!... I Did It Again','Britney Spears',2000,'int'],
+['Rock DJ','Robbie Williams',2000,'int'],
+['Hey Baby (Uhh, Ahh)','DJ Ötzi',2000,'de'],
+['Can\'t Get You Out of My Head','Kylie Minogue',2001,'int'],
+['Sonne','Rammstein',2001,'de'],
+['Lose Yourself','Eminem',2002,'int'],
+['Without Me','Eminem',2002,'int'],
+['Mensch','Herbert Grönemeyer',2002,'de'],
+['Hey Ya!','OutKast',2003,'int'],
+['Crazy in Love','Beyoncé',2003,'int'],
+['Seven Nation Army','The White Stripes',2003,'int'],
+['Ab in den Süden','Buddy',2003,'de'],
+['Viva Colonia','Höhner',2003,'de'],
+['Augen auf!','Oomph!',2004,'de'],
+['Mein Block','Sido',2004,'de'],
+['Symphonie','Silbermond',2004,'de'],
+['Ohne dich','Rammstein',2004,'de'],
+['Hung Up','Madonna',2005,'int'],
+['Durch den Monsun','Tokio Hotel',2005,'de'],
+['Dieser Weg','Xavier Naidoo',2005,'de'],
+['Emanuela','Fettes Brot',2005,'de'],
+['Hips Don\'t Lie','Shakira',2006,'int'],
+['Rehab','Amy Winehouse',2006,'int'],
+['Das Beste','Silbermond',2006,'de'],
+['Umbrella','Rihanna',2007,'int'],
+['Junge','Die Ärzte',2007,'de'],
+['Ein Stern (... der deinen Namen trägt)','DJ Ötzi',2007,'de'],
+['Viva la Vida','Coldplay',2008,'int'],
+['Poker Face','Lady Gaga',2008,'int'],
+['Single Ladies (Put a Ring on It)','Beyoncé',2008,'int'],
+['Sex on Fire','Kings of Leon',2008,'int'],
+['Haus am See','Peter Fox',2008,'de'],
+['Alles neu','Peter Fox',2008,'de'],
+['Schüttel deinen Speck','Peter Fox',2008,'de'],
+['I Gotta Feeling','The Black Eyed Peas',2009,'int'],
+['Bad Romance','Lady Gaga',2009,'int'],
+['Firework','Katy Perry',2010,'int'],
+['Geboren um zu leben','Unheilig',2010,'de'],
+['Party Rock Anthem','LMFAO',2011,'int'],
+['Somebody That I Used to Know','Gotye',2011,'int'],
+['Titanium','David Guetta',2011,'int'],
+['Gangnam Style','PSY',2012,'int'],
+['Tage wie diese','Die Toten Hosen',2012,'de'],
+['Get Lucky','Daft Punk',2013,'int'],
+['Happy','Pharrell Williams',2013,'int'],
+['Roar','Katy Perry',2013,'int'],
+['Wake Me Up','Avicii',2013,'int'],
+['Atemlos durch die Nacht','Helene Fischer',2013,'de'],
+['Applaus, Applaus','Sportfreunde Stiller',2013,'de'],
+['Lieder','Adel Tawil',2013,'de'],
+['Uptown Funk','Mark Ronson',2014,'int'],
+['Shake It Off','Taylor Swift',2014,'int'],
+['Thinking Out Loud','Ed Sheeran',2014,'int'],
+['Auf uns','Andreas Bourani',2014,'de'],
+['Au revoir','Mark Forster',2014,'de'],
+['Traum','Cro',2014,'de'],
+['Lean On','Major Lazer',2015,'int'],
+['Astronaut','Sido',2015,'de'],
+['Can\'t Stop the Feeling!','Justin Timberlake',2016,'int'],
+['Chöre','Mark Forster',2016,'de'],
+['Pocahontas','AnnenMayKantereit',2016,'de'],
+['Shape of You','Ed Sheeran',2017,'int'],
+['Despacito','Luis Fonsi',2017,'int'],
+['Cordula Grün','Josh.',2018,'de'],
+['Bad Guy','Billie Eilish',2019,'int'],
+['Blinding Lights','The Weeknd',2019,'int'],
+['Dance Monkey','Tones and I',2019,'int'],
+['Watermelon Sugar','Harry Styles',2019,'int'],
+['Levitating','Dua Lipa',2020,'int'],
+['As It Was','Harry Styles',2022,'int'],
+['Layla','DJ Robin & Schürze',2022,'de'],
+['Flowers','Miley Cyrus',2023,'int'],
+['Espresso','Sabrina Carpenter',2024,'int']
+];
+const BUILTIN = SONGS_RAW.map(([title, artist, year, lang]) => ({ id: 'b:' + title + '|' + artist, title, artist, year, lang }));
+
+const TEAM_COLORS = ['#ff4d8d', '#22d3ee', '#facc15', '#a3e635'];
+const TEAM_DEFAULTS = ['Team Pink', 'Team Blau', 'Team Gelb', 'Team Grün'];
+
+const DEFAULT_SETTINGS = {
+  clientId: '',
+  teamCount: 2,
+  teamNames: TEAM_DEFAULTS.slice(),
+  winCards: 10,
+  startTokens: 2,
+  maxTokens: 5,
+  srcDe: true, srcInt: true, srcCustom: false,
+  yearMin: 1950, yearMax: 2030,
+  startPos: 'start', // 'start' | 'random'
+  demo: false,
+  mode: 'team',      // 'team' | 'solo'
+  soloName: 'Ich',
+  soloTarget: 10,    // 0 = endlos
+  soloLives: 3,
+  introSec: 0,       // Intro-Raten: 0 = aus, sonst Sekunden
+  blitzSec: 0,       // Blitzrunde: 0 = aus, sonst Sekunden
+  ojLives: 1         // Älter oder jünger?
+};
+let settings = Object.assign({}, DEFAULT_SETTINGS, LS.get('settings', {}));
+function saveSettings(){ LS.set('settings', settings); }
+
+// ---------- Helfer ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = n => Math.floor(Math.random() * n);
+let toastTimer = null;
+function toast(msg, err){
+  const t = $('#toast');
+  t.innerHTML = '<div class="toast' + (err ? ' err' : '') + '">' + esc(msg) + '</div>';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.innerHTML = ''; }, err ? 6000 : 3000);
+}
+
+// =========================================================
+//  Spotify (Authorization Code mit PKCE, ohne Server)
+// =========================================================
+const SP = {
+  scopes: 'user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative',
+  redirectUri(){ return location.origin + location.pathname; },
+  token(){ return LS.get('token', null); },
+  connected(){ return !!this.token(); },
+  logout(){ LS.del('token'); },
+
+  async login(){
+    if(!settings.clientId){ toast('Bitte zuerst die Spotify Client ID eintragen.', true); go('settings'); return; }
+    const verifier = randStr(64);
+    const challenge = await pkceChallenge(verifier);
+    const state = randStr(16);
+    LS.set('pkce', { verifier, state });
+    const p = new URLSearchParams({
+      response_type: 'code', client_id: settings.clientId, scope: this.scopes,
+      code_challenge_method: 'S256', code_challenge: challenge,
+      redirect_uri: this.redirectUri(), state
+    });
+    location.href = 'https://accounts.spotify.com/authorize?' + p.toString();
+  },
+
+  async handleRedirect(){
+    const p = new URLSearchParams(location.search);
+    if(!p.has('code') && !p.has('error')) return;
+    history.replaceState(null, '', location.pathname);
+    if(p.get('error')){ toast('Spotify-Anmeldung abgebrochen: ' + p.get('error'), true); return; }
+    const pk = LS.get('pkce', null);
+    if(!pk || pk.state !== p.get('state')){ toast('Anmeldung ungültig (state). Bitte erneut verbinden.', true); return; }
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code', code: p.get('code'), redirect_uri: this.redirectUri(),
+      client_id: settings.clientId, code_verifier: pk.verifier
+    });
+    const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+    const j = await r.json().catch(() => ({}));
+    LS.del('pkce');
+    if(!r.ok){ toast('Token-Fehler: ' + (j.error_description || j.error || r.status), true); return; }
+    this.storeToken(j);
+    toast('Mit Spotify verbunden ✓');
+    try{ const me = await this.api('/me'); LS.set('me', { name: me.display_name || me.id, product: me.product }); }catch(e){}
+  },
+
+  storeToken(j){
+    const old = this.token() || {};
+    LS.set('token', {
+      access_token: j.access_token,
+      refresh_token: j.refresh_token || old.refresh_token,
+      expires_at: Date.now() + (j.expires_in || 3600) * 1000
+    });
+  },
+
+  async refresh(){
+    const t = this.token();
+    if(!t || !t.refresh_token) throw new Error('Nicht angemeldet');
+    const body = new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: settings.clientId });
+    const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok){ this.logout(); throw new Error('Spotify-Sitzung abgelaufen – bitte neu verbinden.'); }
+    this.storeToken(j);
+  },
+
+  async access(){
+    const t = this.token();
+    if(!t) throw new Error('Nicht mit Spotify verbunden');
+    if(Date.now() > t.expires_at - 60000) await this.refresh();
+    return this.token().access_token;
+  },
+
+  async api(path, opts = {}, retried){
+    const url = path.startsWith('http') ? path : 'https://api.spotify.com/v1' + path;
+    const tok = await this.access();
+    const r = await fetch(url, Object.assign({}, opts, {
+      headers: Object.assign({ Authorization: 'Bearer ' + tok }, opts.body ? { 'Content-Type': 'application/json' } : {})
+    }));
+    if(r.status === 401 && !retried){ await this.refresh(); return this.api(path, opts, true); }
+    if(r.status === 204 || r.status === 202) return null;
+    const txt = await r.text();
+    let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
+    if(!r.ok){
+      const e = new Error((j && j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+      e.status = r.status; e.reason = j && j.error && j.error.reason;
+      throw e;
+    }
+    return j;
+  },
+
+  async pickDevice(){
+    const d = await this.api('/me/player/devices');
+    const list = (d && d.devices) || [];
+    return list.find(x => x.is_active) || list.find(x => x.type === 'Smartphone') || list[0] || null;
+  },
+
+  async play(uri, positionMs){
+    const dev = await this.pickDevice();
+    if(!dev){ const e = new Error('NO_DEVICE'); e.reason = 'NO_ACTIVE_DEVICE'; throw e; }
+    await this.api('/me/player/play?device_id=' + encodeURIComponent(dev.id), {
+      method: 'PUT', body: JSON.stringify({ uris: [uri], position_ms: Math.max(0, positionMs | 0) })
+    });
+  },
+  async pause(){ try{ await this.api('/me/player/pause', { method: 'PUT' }); }catch(e){ if(e.status !== 403 && e.status !== 404) throw e; } },
+  async resume(){ await this.api('/me/player/play', { method: 'PUT' }); },
+
+  async search(title, artist){
+    const clean = s => s.replace(/\(.*?\)/g, ' ').replace(/["']/g, ' ').replace(/\s+/g, ' ').trim();
+    const t = clean(title) || title, a = clean(artist.split(/ feat\.| & | ft\./i)[0]);
+    const tries = ['track:' + t + ' artist:' + a, t + ' ' + a];
+    for(const q of tries){
+      const j = await this.api('/search?type=track&limit=5&q=' + encodeURIComponent(q));
+      const items = (j && j.tracks && j.tracks.items) || [];
+      if(items.length){
+        const norm = s => s.toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+        const nt = norm(t);
+        return items.find(i => norm(i.name).startsWith(nt) && !/live|karaoke|instrumental/i.test(i.name)) || items[0];
+      }
+    }
+    return null;
+  }
+};
+function randStr(n){
+  const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const a = crypto.getRandomValues(new Uint8Array(n));
+  return Array.from(a, x => c[x % c.length]).join('');
+}
+async function pkceChallenge(v){
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
+  return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function spError(e){
+  if(e.reason === 'NO_ACTIVE_DEVICE' || e.message === 'NO_DEVICE')
+    return 'Kein Spotify-Gerät gefunden. Öffne kurz die Spotify-App auf dem Handy (einen Song antippen und pausieren) und versuch es nochmal.';
+  if(e.reason === 'PREMIUM_REQUIRED' || e.status === 403)
+    return 'Spotify verweigert die Wiedergabe (Premium nötig bzw. Konto nicht im Developer-Dashboard freigeschaltet).';
+  if(e.status === 429) return 'Zu viele Anfragen an Spotify – kurz warten.';
+  return 'Spotify-Fehler: ' + e.message;
+}
+
+// ---------- Song-Pool ----------
+function customPool(){ return LS.get('custom', []); }
+function poolAll(){
+  let p = [];
+  if(settings.srcDe) p = p.concat(BUILTIN.filter(s => s.lang === 'de'));
+  if(settings.srcInt) p = p.concat(BUILTIN.filter(s => s.lang === 'int'));
+  if(settings.srcCustom) p = p.concat(customPool().filter(s => s.year));
+  const lo = +settings.yearMin || 0, hi = +settings.yearMax || 9999;
+  return p.filter(s => s.year >= lo && s.year <= hi);
+}
+const uriCache = LS.get('uricache', {});
+async function resolveSong(s){
+  if(s.uri) return s;
+  if(uriCache[s.id]){ Object.assign(s, uriCache[s.id]); return s; }
+  const tr = await SP.search(s.title, s.artist);
+  if(!tr) throw new Error('Song nicht bei Spotify gefunden: ' + s.title);
+  const info = {
+    uri: tr.uri, dur: tr.duration_ms,
+    cover: tr.album && tr.album.images && tr.album.images.length ? (tr.album.images[1] || tr.album.images[0]).url : '',
+    spName: tr.name, spArtist: (tr.artists || []).map(a => a.name).join(', ')
+  };
+  uriCache[s.id] = info; LS.set('uricache', uriCache);
+  Object.assign(s, info);
+  return s;
+}
+
+// =========================================================
+//  Spiellogik
+// =========================================================
+let game = LS.get('game', null);
+const ui = { view: 'home', challenger: null, playing: false, busy: false, prefetch: null };
+function saveGame(){ LS.set('game', game); }
+
+function usedIds(){
+  const ids = new Set(game.used);
+  game.teams.forEach(t => t.cards.forEach(c => ids.add(c.id)));
+  return ids;
+}
+function drawSong(){
+  const ids = usedIds();
+  const avail = game.pool.filter(s => !ids.has(s.id));
+  if(!avail.length) return null;
+  const s = JSON.parse(JSON.stringify(avail[rnd(avail.length)]));
+  game.used.push(s.id);
+  return s;
+}
+function sortCards(cards){ cards.sort((a, b) => a.year - b.year); }
+function isCorrect(cards, slot, y){
+  const prev = cards[slot - 1], next = cards[slot];
+  return (!prev || prev.year <= y) && (!next || next.year >= y);
+}
+
+const isSolo = () => game && game.mode === 'solo';
+function reachedWin(t){ return game.cfg.winCards > 0 && t.cards.length >= game.cfg.winCards; }
+
+function newGame(){
+  if(settings.mode === 'oj') return newOJ();
+  const pool = poolAll();
+  const solo = settings.mode === 'solo';
+  const n = solo ? 1 : settings.teamCount;
+  if(pool.length < n + 5){ toast('Zu wenige Songs in der Auswahl (' + pool.length + '). Quellen/Jahre prüfen.', true); return; }
+  game = {
+    teams: Array.from({ length: n }, (_, i) => ({
+      name: (settings.teamNames[i] || TEAM_DEFAULTS[i]).trim() || TEAM_DEFAULTS[i],
+      color: TEAM_COLORS[i], tokens: +settings.startTokens, cards: []
+    })),
+    turn: 0, round: 1, phase: 'ready', current: null, placement: null, challenges: [], result: null, bonus: false,
+    used: [], pool: pool.map(s => ({ id: s.id, title: s.title, artist: s.artist, year: s.year, uri: s.uri, cover: s.cover, dur: s.dur })),
+    cfg: { winCards: solo ? Math.max(0, +settings.soloTarget || 0) : +settings.winCards, maxTokens: +settings.maxTokens, startPos: settings.startPos, demo: settings.demo || !SP.connected(),
+      intro: +settings.introSec || 0, blitz: +settings.blitzSec || 0 }
+  };
+  if(solo){
+    const lives = Math.min(10, Math.max(1, +settings.soloLives || 3));
+    Object.assign(game, { mode: 'solo', lives, maxLives: lives, streak: 0, bestStreak: 0, mistakes: 0, songs: 0 });
+    game.teams[0].name = (settings.soloName || '').trim() || 'Ich';
+  } else game.mode = 'team';
+  game.teams.forEach(t => { const s = drawSong(); t.cards.push(s); });
+  game.turn = rnd(n);
+  startTurn();
+  go('game');
+  wakeLock();
+}
+
+function startTurn(){
+  game.phase = 'ready';
+  game.placement = null; game.challenges = []; game.result = null; game.bonus = false;
+  ui.challenger = null;
+  game.current = drawSong();
+  saveGame();
+  prefetchCurrent();
+}
+function prefetchCurrent(){
+  if(!game || !game.current || game.cfg.demo || !SP.connected()) return;
+  const s = game.current;
+  ui.prefetch = resolveSong(s).then(() => saveGame()).catch(() => {});
+}
+
+async function playCurrent(again){
+  if(!game.current){ toast('Keine Songs mehr im Stapel!', true); return; }
+  if(game.cfg.demo){ if(!again) enterPlacing(); saveGame(); render(); return; }
+  if(ui.busy) return;
+  ui.busy = true; render();
+  try{
+    await resolveSong(game.current);
+    let pos = 0;
+    if(!game.cfg.intro && game.cfg.startPos === 'random' && game.current.dur){
+      const maxStart = Math.max(0, game.current.dur - 45000);
+      pos = Math.min(maxStart, 25000 + rnd(35000));
+    }
+    await SP.play(game.current.uri, pos);
+    ui.playing = true;
+    if(!again) enterPlacing();
+    else if(game.cfg.intro && !game.fullHeard) armIntro();
+    saveGame();
+  }catch(e){
+    toast(e.status || e.reason || e.message === 'NO_DEVICE' ? spError(e) : e.message, true);
+  }finally{ ui.busy = false; render(); }
+}
+
+function enterPlacing(){
+  game.phase = 'placing';
+  game.fullHeard = false;
+  game.deadline = game.cfg.blitz ? Date.now() + game.cfg.blitz * 1000 : null;
+  armIntro();
+}
+// Intro-Raten: nach X Sekunden automatisch pausieren
+function armIntro(){
+  clearTimeout(ui.introT);
+  if(!game.cfg.intro || game.fullHeard || game.cfg.demo) return;
+  ui.introT = setTimeout(async () => {
+    if(!game || game.fullHeard || game.phase !== 'placing') return;
+    try{ await SP.pause(); }catch(e){}
+    ui.playing = false; render();
+  }, game.cfg.intro * 1000);
+}
+async function playFull(){
+  game.fullHeard = true; clearTimeout(ui.introT); saveGame();
+  if(!game.cfg.demo){
+    try{ await SP.resume(); ui.playing = true; }catch(e){ toast(spError(e), true); }
+  }
+  render();
+}
+// Blitzrunde: Countdown
+function blitzTimeout(){
+  if(!game || game.phase !== 'placing') return;
+  game.placement = null; game.deadline = null;
+  clearTimeout(ui.introT);
+  if(game.mode === 'oj'){ ojGuess(null); return; }
+  game.challenges = [];
+  resolveTurn();
+  game.result.timedOut = true;
+  saveGame(); render(); window.scrollTo(0, 0);
+}
+setInterval(() => {
+  if(!game || ui.view !== 'game' || game.phase !== 'placing' || !game.deadline) return;
+  const left = game.deadline - Date.now();
+  const box = $('#blitz');
+  if(box){
+    box.querySelector('span').textContent = '⏱ ' + Math.max(0, Math.ceil(left / 1000)) + ' s';
+    box.querySelector('.bar').style.width = Math.max(0, left / (game.cfg.blitz * 10)) + '%';
+    box.classList.toggle('hot', left < 5000);
+  }
+  if(left <= 0) blitzTimeout();
+}, 200);
+function blitzBar(){
+  if(!game.deadline) return '';
+  const left = Math.max(0, game.deadline - Date.now());
+  return `<div class="blitz ${left < 5000 ? 'hot' : ''}" id="blitz"><div class="bar" style="width:${left / (game.cfg.blitz * 10)}%"></div><span>⏱ ${Math.ceil(left / 1000)} s</span></div>`;
+}
+
+async function togglePause(){
+  if(game.cfg.demo) return;
+  try{
+    if(ui.playing){ await SP.pause(); ui.playing = false; }
+    else { await SP.resume(); ui.playing = true; }
+  }catch(e){ toast(spError(e), true); }
+  render();
+}
+
+function replaceSong(costToken){
+  const t = game.teams[game.turn] || { tokens: 0 };
+  if(costToken){
+    if(t.tokens < 1){ toast('Kein Token übrig.', true); return; }
+    t.tokens--;
+  }
+  game.placement = null;
+  game.current = drawSong();
+  if(!game.current){ toast('Keine Songs mehr im Stapel!', true); saveGame(); render(); return; }
+  game.phase = 'ready';
+  saveGame(); prefetchCurrent();
+  playCurrent();
+}
+
+function buyCard(){
+  const t = game.teams[game.turn];
+  if(t.tokens < 3){ toast('Dafür braucht ihr 3 Tokens.', true); return; }
+  const s = drawSong();
+  if(!s){ toast('Keine Songs mehr im Stapel!', true); return; }
+  t.tokens -= 3;
+  t.cards.push(s); sortCards(t.cards);
+  toast((isSolo() ? 'Gekauft: ' : t.name + ' kauft: ') + s.year + ' – ' + s.title);
+  saveGame();
+  if(reachedWin(t)) endGame();
+  render();
+}
+
+function confirmPlacement(){
+  if(game.placement == null){ toast('Erst eine Position antippen.', true); return; }
+  game.deadline = null;
+  const others = game.teams.some((t, i) => i !== game.turn && t.tokens > 0);
+  game.phase = others ? 'challenge' : 'reveal';
+  if(!others) resolveTurn();
+  saveGame(); render();
+}
+
+function addChallenge(team, slot){
+  if(slot === game.placement){ toast('Diese Position hat das aktive Team schon gewählt.', true); return; }
+  if(game.challenges.some(c => c.slot === slot)){ toast('Die Position ist schon belegt.', true); return; }
+  const t = game.teams[team];
+  if(t.tokens < 1) return;
+  t.tokens--;
+  game.challenges.push({ team, slot });
+  ui.challenger = null;
+  saveGame(); render();
+}
+function removeChallenge(team){
+  const i = game.challenges.findIndex(c => c.team === team);
+  if(i < 0) return;
+  game.challenges.splice(i, 1);
+  game.teams[team].tokens++;
+  saveGame(); render();
+}
+
+function resolveTurn(){
+  const t = game.teams[game.turn], y = game.current.year, n = game.teams.length;
+  clearTimeout(ui.introT);
+  const okActive = game.placement != null && isCorrect(t.cards, game.placement, y);
+  const order = game.challenges.slice().sort((a, b) => ((a.team - game.turn + n) % n) - ((b.team - game.turn + n) % n));
+  const chal = order.map(c => ({ team: c.team, slot: c.slot, ok: isCorrect(t.cards, c.slot, y) }));
+  let winner = null;
+  if(okActive) winner = game.turn;
+  else { const w = chal.find(c => c.ok); if(w) winner = w.team; }
+  // richtige Slots (für Anzeige) – vor dem Einfügen berechnen
+  const correctSlots = [];
+  for(let i = 0; i <= t.cards.length; i++) if(isCorrect(t.cards, i, y)) correctSlots.push(i);
+  game.result = { okActive, winner, chal, correctSlots, snapshot: t.cards.slice(), activeSlot: game.placement };
+  if(okActive && game.cfg.intro && !game.fullHeard && t.tokens < game.cfg.maxTokens){ t.tokens++; game.result.introBonus = true; }
+  if(winner != null){ const w = game.teams[winner]; w.cards.push(game.current); sortCards(w.cards); }
+  if(isSolo()){
+    game.songs++;
+    if(okActive){ game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak); }
+    else { game.streak = 0; game.mistakes++; game.lives = Math.max(0, game.lives - 1); }
+  }
+  game.phase = 'reveal';
+  if(navigator.vibrate) navigator.vibrate(okActive ? [60] : [40, 60, 40]);
+}
+
+function giveBonus(){
+  const t = game.teams[game.turn];
+  if(game.bonus) return;
+  if(t.tokens >= game.cfg.maxTokens){ toast('Maximal ' + game.cfg.maxTokens + ' Tokens.', true); return; }
+  t.tokens++; game.bonus = true;
+  saveGame(); render();
+}
+
+function soloDone(){ return isSolo() && game.lives <= 0; }
+
+function endGame(){
+  game.phase = 'over';
+  if(isSolo()){
+    const t = game.teams[0];
+    game.won = reachedWin(t);
+    const key = game.cfg.winCards > 0 ? 'z' + game.cfg.winCards : 'endlos';
+    const best = LS.get('solobest', {});
+    const b = best[key] || {};
+    game.newRecord = !b.cards || t.cards.length > b.cards || (game.won && b.won && game.mistakes < b.mistakes);
+    best[key] = {
+      cards: Math.max(b.cards || 0, t.cards.length),
+      streak: Math.max(b.streak || 0, game.bestStreak),
+      won: !!(b.won || game.won),
+      mistakes: game.won ? Math.min(b.mistakes == null ? 99 : b.mistakes, game.mistakes) : b.mistakes
+    };
+    LS.set('solobest', best);
+  }
+  saveGame();
+}
+
+function nextTurn(){
+  const champ = game.teams.find(reachedWin);
+  if(champ || soloDone()){ endGame(); render(); window.scrollTo(0, 0); return; }
+  game.turn = (game.turn + 1) % game.teams.length;
+  startTurn();
+  render();
+  window.scrollTo(0, 0);
+}
+
+// =========================================================
+//  Modus „Älter oder jünger?“
+// =========================================================
+function newOJ(){
+  const pool = poolAll();
+  if(pool.length < 6){ toast('Zu wenige Songs in der Auswahl (' + pool.length + ').', true); return; }
+  const lives = [1, 3, 5].includes(+settings.ojLives) ? +settings.ojLives : 1;
+  game = {
+    mode: 'oj', teams: [], turn: 0, phase: 'ready', current: null, anchor: null, result: null,
+    lives, maxLives: lives, streak: 0, best: 0, songs: 0, mistakes: 0,
+    used: [], pool: pool.map(s => ({ id: s.id, title: s.title, artist: s.artist, year: s.year, uri: s.uri, cover: s.cover, dur: s.dur })),
+    cfg: { winCards: 0, maxTokens: 0, startPos: settings.startPos, demo: settings.demo || !SP.connected(), intro: +settings.introSec || 0, blitz: 0 }
+  };
+  game.anchor = drawSong();
+  game.current = drawSong();
+  saveGame(); prefetchCurrent();
+  if(!game.cfg.demo && SP.connected()) resolveSong(game.anchor).then(saveGame).catch(() => {});
+  go('game'); wakeLock();
+}
+function ojGuess(dir){
+  if(game.phase !== 'placing') return;
+  clearTimeout(ui.introT);
+  const a = game.anchor.year, b = game.current.year;
+  const ok = dir === 'older' ? b <= a : dir === 'younger' ? b >= a : false;
+  game.songs++;
+  if(ok){ game.streak++; game.best = Math.max(game.best, game.streak); }
+  else { game.streak = 0; game.mistakes++; game.lives = Math.max(0, game.lives - 1); }
+  game.result = { ok, dir, prev: game.anchor };
+  game.phase = 'reveal';
+  if(navigator.vibrate) navigator.vibrate(ok ? [60] : [40, 60, 40]);
+  saveGame(); render(); window.scrollTo(0, 0);
+}
+function ojNext(){
+  if(game.lives <= 0){ endOJ(); render(); return; }
+  game.anchor = game.current;
+  game.current = drawSong();
+  if(!game.current){ toast('Alle Songs gespielt!'); endOJ(); render(); return; }
+  game.phase = 'ready'; game.result = null;
+  saveGame(); prefetchCurrent(); render(); window.scrollTo(0, 0);
+}
+function endOJ(){
+  game.phase = 'over';
+  const key = 'l' + game.maxLives;
+  const all = LS.get('ojbest', {});
+  const b = all[key] || {};
+  game.newRecord = game.best > (b.streak || 0);
+  all[key] = { streak: Math.max(b.streak || 0, game.best), songs: Math.max(b.songs || 0, game.songs) };
+  LS.set('ojbest', all);
+  saveGame();
+}
+async function playAnchor(){
+  if(game.cfg.demo){ toast('Testmodus – keine Musik'); return; }
+  try{ await resolveSong(game.anchor); await SP.play(game.anchor.uri, 0); ui.playing = true; render(); }
+  catch(e){ toast(e.status || e.reason ? spError(e) : e.message, true); }
+}
+function songCard(c, label, extra){
+  return `<div class="reveal ${extra || ''}">
+    ${label ? `<div class="lbl">${label}</div>` : ''}
+    ${c.cover ? `<img src="${esc(c.cover)}" alt="">` : ''}
+    <div class="yr">${c.year}</div><div class="tt">${esc(c.title)}</div><div class="ar">${esc(c.artist)}</div>
+  </div>`;
+}
+function viewOJ(){
+  const g = game, A = g.anchor;
+  const rec = (LS.get('ojbest', {})['l' + g.maxLives] || {}).streak || 0;
+  let h = `<div class="scores" style="--n:3">
+    <div class="score" style="--c:var(--yellow)"><div class="nm">🔥 Serie</div><div class="vals"><b>${g.streak}</b></div></div>
+    <div class="score" style="--c:var(--bad)"><div class="nm">Leben</div><div class="vals">${hearts()}</div></div>
+    <div class="score" style="--c:var(--cyan)"><div class="nm">🏅 Rekord</div><div class="vals"><b>${Math.max(rec, g.best)}</b></div></div>
+  </div>`;
+  if(g.phase === 'over'){
+    return h + `<div class="winner">
+      <div class="cup">${g.newRecord ? '🏆' : '⚖️'}</div>
+      <h1 style="color:var(--cyan)">Serie: ${g.best}</h1>
+      <p class="muted">${g.songs} Songs · ${g.mistakes} Fehler</p>
+      ${g.newRecord ? '<div class="result ok">Neuer Rekord!</div>' : `<p class="muted small">Rekord: ${rec} in Folge</p>`}
+    </div>
+    <div class="controls"><div class="inner"><button class="btn primary" data-a="start">Nochmal spielen</button><button class="btn ghost small" data-a="go" data-v="home">Menü</button></div></div>`;
+  }
+  h += `<div class="turnhead"><div class="who" style="color:var(--cyan)">Song ${g.songs + 1}</div>`;
+  if(g.phase === 'ready'){
+    h += `<div class="what">Älter oder jünger als …</div></div>
+      ${songCard(A, 'Bekannt', 'known')}
+      <div class="mystery" style="width:130px;height:130px"><div class="q" style="font-size:3.2rem">?</div></div>
+      ${variantTags()}
+      <div class="controls"><div class="inner">
+        <button class="btn primary" data-a="play" ${ui.busy ? 'disabled' : ''}>${ui.busy ? 'Lade …' : '▶ Neuen Song abspielen'}</button>
+        <div class="row">
+          <button class="btn small ghost" data-a="ojanchor">🔊 Bekannten anhören</button>
+          <button class="btn small ghost" data-a="endsolo">Beenden</button>
+        </div>
+      </div></div>`;
+  } else if(g.phase === 'placing'){
+    h += `<div class="what">Ist der neue Song älter oder jünger?</div></div>
+      <div class="ojpair">
+        ${songCard(A, 'Bekannt', 'known')}
+        <div class="vs">vs</div>
+        <div class="reveal" style="display:flex;flex-direction:column;justify-content:center"><div class="lbl">Neu</div><div class="mystery ${ui.playing ? 'playing' : ''}" style="width:90px;height:90px;margin:6px auto"><div class="q" style="font-size:2.6rem">♪</div></div></div>
+      </div>
+      ${playerBar()}
+      <p class="muted small" style="text-align:center">Gleiches Jahr zählt immer als richtig.</p>
+      <button class="btn small ghost" data-a="redraw">Falscher Song? Neu</button>
+      <div class="controls"><div class="inner"><div class="big2">
+        <button class="btn primary" data-a="oj" data-d="older">⏪ Älter<small>${A.year} oder früher</small></button>
+        <button class="btn cyan" data-a="oj" data-d="younger">Jünger ⏩<small>${A.year} oder später</small></button>
+      </div></div></div>`;
+  } else if(g.phase === 'reveal'){
+    const r = g.result, c = g.current;
+    const word = c.year === r.prev.year ? 'gleich alt' : c.year < r.prev.year ? 'älter' : 'jünger';
+    h += `</div>
+      <div class="ojpair">${songCard(r.prev, 'Bekannt', 'known')}<div class="vs">vs</div>${songCard(c, 'Neu', '')}</div>
+      ${r.ok
+        ? `<div class="result ok">Richtig – ${word}! ${g.streak > 1 ? '🔥 ' + g.streak + ' in Folge' : ''}</div>`
+        : `<div class="result bad">${r.dir ? 'Falsch' : '⏱ Zu langsam'} – der Song ist ${word}. ${g.lives ? 'Noch ' + g.lives + ' ❤️' : 'Keine Leben mehr!'}</div>`}
+      ${playerBar()}
+      <div class="controls"><div class="inner">
+        <button class="btn primary" data-a="ojnext">${g.lives <= 0 ? 'Ergebnis' : 'Weiter →'}</button>
+      </div></div>`;
+  }
+  return h;
+}
+
+let wl = null;
+async function wakeLock(){ try{ if('wakeLock' in navigator && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange', () => { if(ui.view === 'game') wakeLock(); });
+
+// =========================================================
+//  Darstellung
+// =========================================================
+function go(v){ ui.view = v; render(); window.scrollTo(0, 0); }
+
+function render(){
+  const app = $('#app');
+  const v = ui.view;
+  if(v === 'home') app.innerHTML = viewHome();
+  else if(v === 'setup') app.innerHTML = viewSetup();
+  else if(v === 'game') app.innerHTML = game ? viewGame() : viewHome();
+  else if(v === 'settings') app.innerHTML = viewSettings();
+  else if(v === 'songs') app.innerHTML = viewSongs();
+  else if(v === 'help') app.innerHTML = viewHelp();
+}
+
+function spStatus(){
+  const me = LS.get('me', null);
+  return SP.connected()
+    ? '<div class="status"><span class="dot on"></span>Spotify verbunden' + (me ? ' – ' + esc(me.name) + (me.product && me.product !== 'premium' ? ' <b style="color:var(--bad)">(kein Premium!)</b>' : '') : '') + '</div>'
+    : '<div class="status"><span class="dot"></span>Spotify nicht verbunden</div>';
+}
+
+function viewHome(){
+  const running = game && game.phase !== 'over';
+  return `
+  <h1 class="logo">HitBase</h1>
+  <p class="muted">Song hören, Jahr schätzen, in die Zeitleiste legen. Wer zuerst ${settings.winCards} Karten hat, gewinnt.</p>
+  <div class="panel">${spStatus()}
+    ${SP.connected()
+      ? '<button class="btn small ghost" data-a="logout">Spotify trennen</button>'
+      : '<button class="btn cyan" data-a="login">Mit Spotify verbinden</button>'}
+  </div>
+  ${running ? '<button class="btn primary" data-a="resume">▶ Spiel fortsetzen</button>' : ''}
+  <button class="btn ${running ? 'ghost' : 'primary'}" data-a="setup">Neues Spiel</button>
+  <div class="row">
+    <button class="btn ghost" data-a="go" data-v="songs">🎵 Songs</button>
+    <button class="btn ghost" data-a="go" data-v="settings">⚙️ Spotify</button>
+  </div>
+  <button class="btn ghost" data-a="go" data-v="help">📖 Regeln & Einrichtung</button>
+  ${soloRecords()}`;
+}
+function soloRecords(){
+  const b = LS.get('solobest', {});
+  const keys = Object.keys(b);
+  const oj = LS.get('ojbest', {});
+  const ojKeys = Object.keys(oj).sort();
+  const ojHtml = ojKeys.length ? '<div class="panel"><h3 style="margin-top:0">⚖️ Älter oder jünger?</h3>' + ojKeys.map(k =>
+    `<div class="small" style="margin:4px 0"><b>${k === 'l1' ? 'Sudden Death' : k.slice(1) + ' Leben'}:</b> ${oj[k].streak} in Folge</div>`).join('') + '</div>' : '';
+  if(!keys.length) return ojHtml;
+  const label = k => k === 'endlos' ? 'Endlos' : k.slice(1) + ' Karten';
+  return '<div class="panel"><h3 style="margin-top:0">🎧 Solo-Rekorde</h3>' + keys.sort().map(k =>
+    `<div class="small" style="margin:4px 0"><b>${label(k)}:</b> ${b[k].cards} Karten · Serie ${b[k].streak}${b[k].won && b[k].mistakes != null ? ' · geschafft mit ' + b[k].mistakes + (b[k].mistakes === 1 ? ' Fehler' : ' Fehlern') : ''}</div>`).join('') + '</div>' + ojHtml;
+}
+
+function viewSetup(){
+  const n = settings.teamCount;
+  const pool = poolAll().length;
+  let teams = '';
+  for(let i = 0; i < n; i++)
+    teams += `<div class="teamrow" style="--c:${TEAM_COLORS[i]}"><div class="sw"></div><input type="text" data-set="teamName" data-i="${i}" value="${esc(settings.teamNames[i] || TEAM_DEFAULTS[i])}" maxlength="18"></div>`;
+  const solo = settings.mode === 'solo';
+  const modeSeg = `<div class="seg" style="margin-top:4px">
+    <button class="${settings.mode==='team'?'on':''}" data-a="mode" data-m="team">👥 Teams</button>
+    <button class="${settings.mode==='solo'?'on':''}" data-a="mode" data-m="solo">🎧 Solo</button>
+    <button class="${settings.mode==='oj'?'on':''}" data-a="mode" data-m="oj">⚖️ Älter/Jünger</button>
+  </div>`;
+  const teamPart = `
+  <label>Anzahl Teams</label>
+  <div class="seg">${[2,3,4].map(k => `<button class="${k===n?'on':''}" data-a="teams" data-n="${k}">${k}</button>`).join('')}</div>
+  ${teams}
+  <div class="row">
+    <div><label>Karten zum Sieg</label><input type="number" min="3" max="30" data-set="winCards" value="${settings.winCards}"></div>
+    <div><label>Start-Tokens</label><input type="number" min="0" max="10" data-set="startTokens" value="${settings.startTokens}"></div>
+    <div><label>Max. Tokens</label><input type="number" min="1" max="10" data-set="maxTokens" value="${settings.maxTokens}"></div>
+  </div>`;
+  const tgt = +settings.soloTarget || 0;
+  const soloPart = `
+  <label>Dein Name</label>
+  <div class="teamrow" style="--c:${TEAM_COLORS[0]}"><div class="sw"></div><input type="text" data-set="soloName" value="${esc(settings.soloName)}" maxlength="18"></div>
+  <label>Ziel</label>
+  <div class="seg">${[[10,'10 Karten'],[15,'15 Karten'],[20,'20 Karten'],[0,'Endlos']].map(([v,l]) => `<button class="${v===tgt?'on':''}" data-a="target" data-v="${v}">${l}</button>`).join('')}</div>
+  <div class="row">
+    <div><label>Leben ❤️</label><input type="number" min="1" max="10" data-set="soloLives" value="${settings.soloLives}"></div>
+    <div><label>Start-Tokens</label><input type="number" min="0" max="10" data-set="startTokens" value="${settings.startTokens}"></div>
+    <div><label>Max. Tokens</label><input type="number" min="1" max="10" data-set="maxTokens" value="${settings.maxTokens}"></div>
+  </div>
+  <p class="muted small">Jeder Fehler kostet ein Leben. ${tgt ? 'Schaffst du ' + tgt + ' Karten, bevor die Leben weg sind?' : 'Wie lang wird deine Zeitleiste, bevor die Leben weg sind?'}</p>`;
+  const segRow = (key, act, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${(+settings[key] || 0) === v ? 'on' : ''}" data-a="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const introSeg = `<label>🎬 Intro-Raten – Song stoppt nach …</label>${segRow('introSec', 'intro', [[0,'Aus'],[5,'5 s'],[10,'10 s'],[15,'15 s']])}`;
+  const variants = `<h3>Varianten</h3>${introSeg}
+    <label>⏱ Blitzrunde – Zeit zum Einsortieren</label>${segRow('blitzSec', 'blitz', [[0,'Aus'],[10,'10 s'],[20,'20 s'],[30,'30 s']])}
+    <p class="muted small">Intro: Wer ohne „Ganzer Song“ richtig liegt, bekommt +1 Token. Blitz: Läuft die Zeit ab, ist die Karte weg.</p>`;
+  const ojPart = `<p class="muted small">Ein Song ist bekannt. Der nächste läuft verdeckt – ist er älter oder jünger? Danach wird er zum neuen bekannten Song. Wie lang wird deine Serie?</p>
+    <label>Leben ❤️</label>${segRow('ojLives', 'ojlives', [[1,'1 – Sudden Death'],[3,'3'],[5,'5']])}
+    ${introSeg}`;
+  const oj = settings.mode === 'oj';
+  return `
+  <h2>Neues Spiel</h2>
+  ${modeSeg}
+  ${oj ? ojPart : (solo ? soloPart : teamPart) + variants}
+  <h3>Songs</h3>
+  <label class="check"><input type="checkbox" data-set="srcDe" ${settings.srcDe?'checked':''}> Deutsche Hits (${BUILTIN.filter(s=>s.lang==='de').length})</label>
+  <label class="check"><input type="checkbox" data-set="srcInt" ${settings.srcInt?'checked':''}> Internationale Hits (${BUILTIN.filter(s=>s.lang==='int').length})</label>
+  <label class="check"><input type="checkbox" data-set="srcCustom" ${settings.srcCustom?'checked':''} ${customPool().length?'':'disabled'}> Eigene Playlist (${customPool().length})</label>
+  <div class="row">
+    <div><label>Jahre von</label><input type="number" data-set="yearMin" value="${settings.yearMin}"></div>
+    <div><label>bis</label><input type="number" data-set="yearMax" value="${settings.yearMax}"></div>
+  </div>
+  <label>Songstart</label>
+  <div class="seg">
+    <button class="${settings.startPos==='start'?'on':''}" data-a="startpos" data-p="start">Von Anfang</button>
+    <button class="${settings.startPos==='random'?'on':''}" data-a="startpos" data-p="random">Mittendrin</button>
+  </div>
+  <p class="muted small">${pool} Songs in der Auswahl.</p>
+  ${SP.connected() ? '' : `<div class="panel small">Spotify ist nicht verbunden. Du kannst trotzdem starten – dann spielt die App keine Musik (Testmodus).</div>`}
+  <button class="btn primary" data-a="start">Los geht's</button>
+  <button class="btn ghost" data-a="go" data-v="home">Zurück</button>`;
+}
+
+function hearts(){
+  return '❤️'.repeat(game.lives) + '<span style="opacity:.35">' + '🤍'.repeat(Math.max(0, game.maxLives - game.lives)) + '</span>';
+}
+function scoreboard(){
+  if(isSolo()){
+    const t = game.teams[0];
+    return `<div class="scores" style="--n:3">
+      <div class="score" style="--c:${t.color}" data-a="team" data-t="0"><div class="nm">🃏 Karten</div><div class="vals"><b>${t.cards.length}</b>${game.cfg.winCards ? ' / ' + game.cfg.winCards : ''}</div></div>
+      <div class="score" style="--c:var(--bad)"><div class="nm">Leben</div><div class="vals">${hearts()}</div></div>
+      <div class="score" style="--c:var(--yellow)" data-a="team" data-t="0"><div class="nm">🪙 ${t.tokens} · 🔥 ${game.streak}</div><div class="vals muted small">Tokens · Serie</div></div>
+    </div>`;
+  }
+  return `<div class="scores" style="--n:${game.teams.length}">` + game.teams.map((t, i) =>
+    `<div class="score ${i===game.turn && game.phase!=='over'?'active':''}" style="--c:${t.color}" data-a="team" data-t="${i}">
+      <div class="nm">${esc(t.name)}</div>
+      <div class="vals">🃏 ${t.cards.length}/${game.cfg.winCards} · 🪙 ${t.tokens}</div>
+    </div>`).join('') + '</div>';
+}
+
+// Zeitleiste: mode = 'place' | 'challenge' | 'view' | 'reveal'
+function timeline(team, mode){
+  const t = game.teams[team];
+  const cards = mode === 'reveal' ? game.result.snapshot : t.cards;
+  const marks = {};
+  const add = (slot, html) => { (marks[slot] = marks[slot] || []).push(html); };
+  const act = game.teams[game.turn];
+  if(mode !== 'view' && game.placement != null){
+    const ok = mode === 'reveal' ? (game.result.okActive ? ' ✓' : ' ✗') : '';
+    add(game.placement, `<span class="chip" style="--c:${act.color}">${esc(act.name)}${ok}</span>`);
+  }
+  if(mode === 'challenge' || mode === 'reveal'){
+    const list = mode === 'reveal' ? game.result.chal : game.challenges;
+    list.forEach(c => { const ct = game.teams[c.team]; add(c.slot, `<span class="chip ${mode==='reveal' && !c.ok ? 'x' : ''}" style="--c:${ct.color}">🪙 ${esc(ct.name)}${mode==='reveal' ? (c.ok?' ✓':' ✗') : ''}</span>`); });
+  }
+  let h = '<div class="tl">';
+  for(let i = 0; i <= cards.length; i++){
+    if(mode !== 'view'){
+      let cls = 'slot', attrs = '', label = marks[i] ? marks[i].join('') : '';
+      if(mode === 'place'){
+        attrs = `data-a="slot" data-s="${i}"`;
+        if(game.placement === i) cls += ' sel';
+        if(!label) label = '＋ hier einsortieren';
+        h += `<div class="${cls}" style="--c:${act.color}" ${attrs}>${label}</div>`;
+      } else if(mode === 'challenge'){
+        const taken = i === game.placement || game.challenges.some(c => c.slot === i);
+        if(ui.challenger != null && !taken){ attrs = `data-a="cslot" data-s="${i}"`; cls += ' sel'; }
+        else cls += ' ro';
+        const cc = ui.challenger != null ? game.teams[ui.challenger].color : act.color;
+        if(!label) label = ui.challenger != null ? '＋ Token hierhin' : '';
+        h += `<div class="${cls}" style="--c:${cc}" ${attrs}>${label}</div>`;
+      } else if(mode === 'reveal'){
+        if(game.result.correctSlots.includes(i)) { cls += ' ro correct'; if(!label) label = '<span style="color:var(--ok)">✓ richtig wäre hier</span>'; }
+        else cls += ' ro';
+        h += `<div class="${cls}">${label}</div>`;
+      }
+    }
+    if(i < cards.length){
+      const c = cards[i];
+      h += `<div class="tcard" style="--c:${t.color}"><div class="y">${c.year}</div><div class="i"><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
+    }
+  }
+  return h + '</div>';
+}
+
+function variantTags(){
+  const t = [];
+  if(game.cfg.intro) t.push('🎬 Intro ' + game.cfg.intro + ' s');
+  if(game.cfg.blitz) t.push('⏱ Blitz ' + game.cfg.blitz + ' s');
+  return t.length ? '<div class="tags">' + t.map(x => '<span class="tag">' + x + '</span>').join('') + '</div>' : '';
+}
+function playerBar(){
+  const introMode = game.cfg.intro && !game.fullHeard && game.phase === 'placing';
+  if(introMode){
+    const hint = game.mode !== 'oj' ? `<p class="muted small" style="text-align:center;margin:4px 0">🎬 Intro ${game.cfg.intro} s – richtig ohne ganzen Song = +1 🪙</p>` : '';
+    return (game.cfg.demo ? `<p class="muted small" style="text-align:center">Testmodus – keine Musik</p>` : '') + `<div class="player">
+      ${game.cfg.demo ? '' : '<button class="btn small ghost" data-a="again">↺ Intro nochmal</button>'}
+      <button class="btn small ghost" data-a="full">🎵 Ganzer Song</button>
+    </div>` + hint;
+  }
+  if(game.cfg.demo) return '<p class="muted small" style="text-align:center">Testmodus – keine Musik</p>';
+  return `<div class="player">
+    <button class="btn small ghost" data-a="pause">${ui.playing ? '⏸ Pause' : '▶ Weiter'}</button>
+    <button class="btn small ghost" data-a="again">↺ Nochmal</button>
+  </div>`;
+}
+
+function viewGame(){
+  if(game.mode === 'oj') return viewOJ();
+  const g = game, t = g.teams[g.turn];
+  let h = scoreboard();
+  if(g.phase === 'over' && isSolo()){
+    const best = (LS.get('solobest', {})[g.cfg.winCards > 0 ? 'z' + g.cfg.winCards : 'endlos']) || {};
+    return h + `<div class="winner">
+        <div class="cup">${g.won ? '🏆' : (g.cfg.winCards ? '💔' : '🎧')}</div>
+        <h1 style="color:${g.won ? 'var(--ok)' : t.color}">${g.won ? 'Geschafft!' : (g.cfg.winCards ? 'Game over' : 'Runde vorbei')}</h1>
+        <p><b style="font-size:1.6rem">${t.cards.length}</b> Karten in deiner Zeitleiste</p>
+        <p class="muted">${g.songs} Songs · ${g.mistakes} ${g.mistakes === 1 ? 'Fehler' : 'Fehler'} · längste Serie 🔥 ${g.bestStreak}</p>
+        ${g.newRecord ? '<div class="result ok">Neuer Rekord!</div>' : `<p class="muted small">Rekord: ${best.cards || 0} Karten · Serie ${best.streak || 0}</p>`}
+      </div>
+      ${timeline(0, 'view')}
+      <div class="controls"><div class="inner"><button class="btn primary" data-a="start">Nochmal spielen</button><button class="btn ghost small" data-a="go" data-v="home">Menü</button></div></div>`;
+  }
+  if(g.phase === 'over'){
+    const best = g.teams.slice().sort((a, b) => b.cards.length - a.cards.length)[0];
+    return h + `<div class="winner"><div class="cup">🏆</div><h1 style="color:${best.color}">${esc(best.name)}</h1><p>gewinnt mit ${best.cards.length} Karten!</p></div>
+      ${g.teams.map((x, i) => `<h3 style="color:${x.color}">${esc(x.name)}</h3>` + timeline(i, 'view')).join('')}
+      <div class="controls"><div class="inner"><button class="btn primary" data-a="setup">Neues Spiel</button><button class="btn ghost small" data-a="go" data-v="home">Menü</button></div></div>`;
+  }
+  h += isSolo()
+    ? `<div class="turnhead"><div class="who" style="color:${t.color}">Song ${g.songs + 1}</div>`
+    : `<div class="turnhead"><div class="who" style="color:${t.color}">${esc(t.name)}</div>`;
+
+  if(g.phase === 'ready'){
+    h += `<div class="what">${isSolo() ? esc(t.name) + ', bereit?' : 'ist dran'}</div></div>
+      <div class="mystery"><div class="q">?</div></div>
+      ${variantTags()}
+      <p class="muted small" style="text-align:center">${isSolo() ? 'Deine' : 'Eure'} Zeitleiste:</p>${timeline(g.turn, 'view')}
+      <div class="controls"><div class="inner">
+        <button class="btn primary" data-a="play" ${ui.busy || !g.current ? 'disabled' : ''}>${ui.busy ? 'Lade …' : (g.current ? '▶ Song abspielen' : 'Stapel leer')}</button>
+        <div class="row">
+          <button class="btn small ghost" data-a="buy" ${t.tokens >= 3 ? '' : 'disabled'}>Karte kaufen (3 🪙)</button>
+          ${isSolo() ? '<button class="btn small ghost" data-a="endsolo">Beenden</button>' : '<button class="btn small ghost" data-a="go" data-v="home">Menü</button>'}
+        </div>
+      </div></div>`;
+  }
+  else if(g.phase === 'placing'){
+    h += `<div class="what">Wo gehört der Song hin?</div></div>
+      <div class="mystery ${ui.playing ? 'playing' : ''}"><div class="q">♪</div></div>
+      ${playerBar()}
+      ${blitzBar()}
+      ${timeline(g.turn, 'place')}
+      <div class="row">
+        <button class="btn small ghost" data-a="skip" ${t.tokens >= 1 ? '' : 'disabled'}>Überspringen (1 🪙)</button>
+        <button class="btn small ghost" data-a="redraw">Falscher Song? Neu</button>
+      </div>
+      <div class="controls"><div class="inner">
+        <button class="btn primary" data-a="confirm" ${g.placement == null ? 'disabled' : ''}>Position festlegen</button>
+      </div></div>`;
+  }
+  else if(g.phase === 'challenge'){
+    const n = g.teams.length;
+    const others = g.teams.map((x, i) => i).filter(i => i !== g.turn).sort((a, b) => ((a - g.turn + n) % n) - ((b - g.turn + n) % n));
+    h += `<div class="what">Andere Teams: Token setzen, wenn ihr glaubt, es ist falsch</div></div>
+      ${playerBar()}
+      <div class="panel">${others.map(i => {
+        const x = g.teams[i], has = g.challenges.find(c => c.team === i);
+        let btn;
+        if(has) btn = `<button class="btn small ghost" data-a="unchal" data-t="${i}">Zurücknehmen</button>`;
+        else if(ui.challenger === i) btn = `<button class="btn small ghost" data-a="cancelchal">Abbrechen</button>`;
+        else btn = `<button class="btn small" data-a="chal" data-t="${i}" ${x.tokens > 0 ? '' : 'disabled'}>🪙 Token setzen</button>`;
+        return `<div class="chal" style="--c:${x.color}"><div class="nm">${esc(x.name)} <span class="muted small">(${x.tokens} 🪙)</span></div>${btn}</div>`;
+      }).join('')}
+      ${ui.challenger != null ? `<p class="small" style="color:${g.teams[ui.challenger].color}">${esc(g.teams[ui.challenger].name)}: Position in der Zeitleiste antippen ↓</p>` : ''}
+      </div>
+      ${timeline(g.turn, 'challenge')}
+      <div class="controls"><div class="inner">
+        <button class="btn primary" data-a="resolve">Auflösen</button>
+      </div></div>`;
+  }
+  else if(g.phase === 'reveal'){
+    const r = g.result, c = g.current;
+    let msg;
+    if(r.timedOut) msg = `<div class="result bad">⏱ Zeit abgelaufen – die Karte ist weg.${isSolo() ? (g.lives ? ' Noch ' + g.lives + ' ❤️' : ' Keine Leben mehr!') : ''}</div>`;
+    else if(isSolo()) msg = r.okActive
+      ? `<div class="result ok">Richtig! ${g.streak > 1 ? '🔥 ' + g.streak + ' in Folge' : 'Die Karte gehört dir.'}</div>`
+      : `<div class="result bad">Leider falsch – ein Leben weniger. ${g.lives ? 'Noch ' + g.lives + ' ❤️' : 'Keine Leben mehr!'}</div>`;
+    else if(r.okActive) msg = `<div class="result ok">Richtig! ${esc(t.name)} bekommt die Karte.</div>`;
+    else if(r.winner != null) msg = `<div class="result ok">Falsch – aber ${esc(g.teams[r.winner].name)} hat richtig gesetzt und schnappt sich die Karte!</div>`;
+    else msg = `<div class="result bad">Leider falsch. Die Karte ist weg.</div>`;
+    if(r.introBonus) msg += `<div class="result ok">🎬 Intro-Bonus: +1 🪙</div>`;
+    h += `</div>
+      <div class="reveal">
+        ${c.cover ? `<img src="${esc(c.cover)}" alt="">` : ''}
+        <div class="yr">${c.year}</div>
+        <div class="tt">${esc(c.title)}</div>
+        <div class="ar">${esc(c.artist)}</div>
+        ${c.spName && c.spName.toLowerCase() !== c.title.toLowerCase() ? `<div class="muted small" style="margin-top:6px">Gespielt: ${esc(c.spName)} – ${esc(c.spArtist)}</div>` : ''}
+      </div>
+      ${msg}
+      ${playerBar()}
+      <button class="btn small ${g.bonus ? 'ghost' : 'cyan'}" data-a="bonus" ${g.bonus || t.tokens >= g.cfg.maxTokens ? 'disabled' : ''}>${g.bonus ? '✓ Token vergeben' : (isSolo() ? '+1 🪙 – Titel & Interpret gewusst' : '+1 🪙 für ' + esc(t.name) + ' (Titel & Interpret genannt)')}</button>
+      ${timeline(g.turn, 'reveal')}
+      <div class="controls"><div class="inner">
+        <button class="btn primary" data-a="next">${g.teams.some(reachedWin) ? '🏆 Siegerehrung' : soloDone() ? 'Ergebnis' : isSolo() ? 'Nächster Song →' : 'Nächstes Team →'}</button>
+      </div></div>`;
+  }
+  return h;
+}
+
+function viewSettings(){
+  const me = LS.get('me', null);
+  return `
+  <h2>Spotify-Verbindung</h2>
+  <div class="panel">${spStatus()}</div>
+  <label>Client ID (aus dem Spotify Developer Dashboard)</label>
+  <input type="text" data-set="clientId" value="${esc(settings.clientId)}" placeholder="z. B. 1a2b3c…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label>Redirect URI – genau so im Dashboard eintragen</label>
+  <div class="panel"><code id="ruri">${esc(SP.redirectUri())}</code>
+  <button class="btn small ghost" data-a="copyuri">Kopieren</button></div>
+  ${SP.connected()
+    ? '<button class="btn ghost" data-a="logout">Spotify trennen</button><button class="btn ghost" data-a="testdev">Geräte testen</button>'
+    : '<button class="btn cyan" data-a="login">Mit Spotify verbinden</button>'}
+  <p class="muted small">Die Zugangsdaten bleiben nur auf diesem Gerät gespeichert. Für die Wiedergabe braucht das verbundene Konto Spotify Premium.</p>
+  <button class="btn ghost" data-a="go" data-v="home">Zurück</button>`;
+}
+
+function viewSongs(){
+  const cp = customPool();
+  return `
+  <h2>Songs</h2>
+  <p class="muted small">Eingebaut: ${BUILTIN.length} Songs (${BUILTIN.filter(s=>s.lang==='de').length} deutsch, ${BUILTIN.filter(s=>s.lang==='int').length} international) mit Original-Erscheinungsjahr.</p>
+  <h3>Eigene Playlist importieren</h3>
+  <p class="muted small">Geht nur mit Playlists, die dir gehören oder bei denen du Mitwirkender bist (Spotify-Regel). Fremde Playlist? In Spotify über <b>⋯ → „Zu anderer Playlist hinzufügen“ → „Neue Playlist“</b> kopieren. Spotify liefert das Album-Jahr – bei Best-of- oder Remaster-Alben bitte korrigieren.</p>
+  <button class="btn small ghost" data-a="helpplaylists">📖 Ausführliche Anleitung</button>
+  ${SP.connected() ? `
+    <input type="text" id="plink" placeholder="Playlist-Link einfügen">
+    <div class="row"><button class="btn small" data-a="importlink">Importieren</button><button class="btn small ghost" data-a="myplaylists">Meine Playlists</button></div>
+    <div id="pllist"></div>` : '<div class="panel small">Dafür erst mit Spotify verbinden.</div>'}
+  ${cp.length ? `
+    <h3>Eigene Liste (${cp.length})</h3>
+    <div class="list">${cp.map((s, i) => `
+      <div class="it">${s.cover ? `<img src="${esc(s.cover)}" alt="">` : ''}
+        <div class="i"><div>${esc(s.title)}</div><div class="muted small">${esc(s.artist)}</div></div>
+        <input type="number" data-a="year" data-i="${i}" value="${s.year || ''}">
+      </div>`).join('')}</div>
+    <button class="btn small ghost" data-a="clearcustom">Eigene Liste löschen</button>` : ''}
+  <button class="btn ghost" data-a="go" data-v="home">Zurück</button>`;
+}
+
+function viewHelp(){
+  return `
+  <h2>So wird gespielt</h2>
+  <ol class="rules">
+    <li>Jedes Team startet mit einer aufgedeckten Karte in seiner Zeitleiste und ${settings.startTokens} Tokens.</li>
+    <li>Reihum: Der Spielleiter spielt einen Song ab. Das aktive Team entscheidet, wo er in <b>seine</b> Zeitleiste gehört.</li>
+    <li>Danach dürfen die anderen Teams einen Token setzen, wenn sie glauben, dass die Position falsch ist – auf eine andere Lücke.</li>
+    <li>Auflösen: Liegt das aktive Team richtig, bekommt es die Karte. Sonst bekommt sie das erste Team (in Spielreihenfolge), das richtig gesetzt hat. Gesetzte Tokens sind immer weg.</li>
+    <li>Nennt das aktive Team Titel und Interpret richtig, gibt's +1 Token (max. ${settings.maxTokens}).</li>
+    <li>Auf eigenen Zug: 1 Token = Song überspringen, 3 Tokens = Karte kaufen.</li>
+    <li>Wer zuerst ${settings.winCards} Karten hat, gewinnt. Gleiches Jahr zählt immer als richtig.</li>
+  </ol>
+  <h2>Solo-Modus</h2>
+  <ol class="rules">
+    <li>Du startest mit einer Karte, ${settings.soloLives} Leben und ${settings.startTokens} Tokens.</li>
+    <li>Jeder Song wird in deine Zeitleiste einsortiert. Richtig = Karte bleibt, falsch = Karte weg und ein Leben weniger.</li>
+    <li>Wusstest du Titel und Interpret, gönn dir ehrlich +1 Token. Tokens wie gewohnt: 1 = überspringen, 3 = Karte kaufen.</li>
+    <li>Ziel: 10, 15 oder 20 Karten schaffen – oder endlos so weit kommen wie möglich. Rekorde werden gespeichert.</li>
+  </ol>
+  <h2>Älter oder jünger?</h2>
+  <ol class="rules">
+    <li>Ein Song ist aufgedeckt. Der nächste läuft verdeckt – tippe, ob er älter (früher erschienen) oder jünger ist.</li>
+    <li>Danach wird der neue Song zum bekannten, und es geht weiter. Gleiches Jahr zählt als richtig.</li>
+    <li>Sudden Death (1 Leben) oder mit 3 bzw. 5 Leben. Deine längste Serie wird als Rekord gespeichert.</li>
+  </ol>
+  <h2>Varianten</h2>
+  <ol class="rules">
+    <li><b>🎬 Intro-Raten:</b> Der Song stoppt nach 5, 10 oder 15 Sekunden. „Intro nochmal“ ist erlaubt. Wer ohne „Ganzer Song“ richtig liegt, bekommt +1 Token.</li>
+    <li><b>⏱ Blitzrunde:</b> Ab Songstart läuft ein Countdown. Ist die Position bis dahin nicht festgelegt, ist die Karte weg (Solo: ein Leben weniger). Das Token-Setzen der anderen Teams hat kein Zeitlimit.</li>
+    <li>Beide Varianten lassen sich kombinieren und gelten für Team- und Solo-Spiele. Intro-Raten geht auch bei „Älter oder jünger?“.</li>
+  </ol>
+  <p class="muted small">Tipp: Tippt auf ein Team oben, um Tokens von Hand zu korrigieren oder die Zeitleiste anzusehen.</p>
+  <h2 id="playlists">Eigene Spotify-Playlists spielen</h2>
+  <ol class="rules">
+    <li>Startseite → <b>🎵 Songs</b> öffnen.</li>
+    <li>Auf <b>„Meine Playlists“</b> tippen und eine auswählen – oder einen Playlist-Link einfügen und <b>„Importieren“</b> drücken.</li>
+    <li>Jahre prüfen: Spotify liefert das Album-Jahr. Bei Best-of-, Remaster- oder Soundtrack-Alben stimmt das oft nicht – einfach in der Liste das richtige Jahr eintippen.</li>
+    <li>Bei „Neues Spiel“ <b>„Eigene Playlist“</b> anhaken. Wer nur seine Songs will, wählt die eingebauten Listen ab.</li>
+  </ol>
+  <div class="panel small">
+    <b>Fremde Playlists</b> (z. B. offizielle Spotify-Listen oder die von Freunden) kann Spotify für private Apps nicht freigeben – nur eigene oder gemeinsame Playlists.<br><br>
+    <b>So geht's trotzdem:</b> Playlist in der Spotify-App öffnen → Menü <b>⋯</b> → <b>„Zu anderer Playlist hinzufügen“</b> → <b>„Neue Playlist“</b>. Diese Kopie gehört dir und lässt sich importieren.
+  </div>
+  <p class="muted small">Mehrere Importe landen zusammen in einer eigenen Liste, doppelte Songs werden aussortiert. „Lieblingssongs“ gehen nicht – dafür einfach eine Playlist daraus machen.</p>
+  <h2>Spotify einrichten (einmalig)</h2>
+  <ol class="rules">
+    <li>Auf <b>developer.spotify.com/dashboard</b> mit dem Spielleiter-Konto (Premium) anmelden und „Create app“ wählen.</li>
+    <li>Als Redirect URI diese Adresse eintragen:<br><code>${esc(SP.redirectUri())}</code></li>
+    <li>Bei den APIs „Web API“ anhaken und speichern.</li>
+    <li>Unter „User Management“ die E-Mail des Spielleiter-Kontos hinzufügen.</li>
+    <li>Die Client ID kopieren und hier unter ⚙️ Spotify eintragen, dann verbinden.</li>
+    <li>Vor dem Spiel einmal die Spotify-App auf dem Handy öffnen, damit es als Gerät erkannt wird. Bildschirm nicht den Mitspielern zeigen – Spotify blendet den Titel ein.</li>
+  </ol>
+  <button class="btn ghost" data-a="go" data-v="home">Zurück</button>`;
+}
+
+function teamModal(i){
+  const t = game.teams[i];
+  $('#modal').innerHTML = `<div class="modal" data-a="closemodal"><div class="sheet" data-stop="1">
+    <h2 style="color:${t.color};margin-top:0">${esc(t.name)}</h2>
+    <div class="row" style="align-items:center">
+      <button class="btn small ghost" data-a="tok" data-t="${i}" data-d="-1">− Token</button>
+      <div style="text-align:center;font-size:1.3rem;font-weight:800">🪙 ${t.tokens}</div>
+      <button class="btn small ghost" data-a="tok" data-t="${i}" data-d="1">+ Token</button>
+    </div>
+    ${timeline(i, 'view')}
+    <button class="btn ghost" data-a="closemodal">Schließen</button>
+  </div></div>`;
+}
+
+// ---------- Playlist-Import ----------
+async function importPlaylist(id){
+  const box = $('#pllist');
+  if(box) box.innerHTML = '<p class="muted small">Lade Playlist …</p>';
+  try{
+    let url = '/playlists/' + id + '/items?limit=50';
+    let items = [];
+    try{ await SP.api(url); }catch(e){ if(e.status === 404) url = '/playlists/' + id + '/tracks?limit=50'; else throw e; }
+    while(url){
+      const j = await SP.api(url);
+      (j.items || []).forEach(it => { const tr = it.item || it.track; if(tr && tr.type !== 'episode' && tr.uri) items.push(tr); });
+      url = j.next || null;
+    }
+    const cp = customPool();
+    const have = new Set(cp.map(s => s.id));
+    let added = 0;
+    items.forEach(tr => {
+      const id = 'sp:' + tr.id;
+      if(have.has(id)) return;
+      const rd = tr.album && tr.album.release_date;
+      cp.push({
+        id, title: tr.name, artist: (tr.artists || []).map(a => a.name).join(', '),
+        year: rd ? parseInt(rd.slice(0, 4), 10) : null, uri: tr.uri, dur: tr.duration_ms,
+        cover: tr.album && tr.album.images && tr.album.images.length ? (tr.album.images[1] || tr.album.images[0]).url : ''
+      });
+      have.add(id); added++;
+    });
+    LS.set('custom', cp);
+    settings.srcCustom = true; saveSettings();
+    toast(added + ' Songs importiert. Bitte Jahre prüfen.');
+    render();
+  }catch(e){
+    if(box) box.innerHTML = '';
+    toast(e.status === 403 || e.status === 404 ? 'Playlist nicht lesbar – sie muss dir gehören oder du musst Mitwirkender sein.' : spError(e), true);
+  }
+}
+async function showMyPlaylists(){
+  const box = $('#pllist');
+  box.innerHTML = '<p class="muted small">Lade …</p>';
+  try{
+    const j = await SP.api('/me/playlists?limit=50');
+    const me = await SP.api('/me');
+    const list = (j.items || []).filter(p => p && (p.owner && p.owner.id === me.id || p.collaborative));
+    box.innerHTML = list.length ? '<div class="list">' + list.map(p => `<div class="it" data-a="pickpl" data-id="${esc(p.id)}">
+      ${p.images && p.images[0] ? `<img src="${esc(p.images[0].url)}" alt="">` : ''}<div class="i"><div>${esc(p.name)}</div></div><span>›</span></div>`).join('') + '</div>'
+      : '<p class="muted small">Keine eigenen Playlists gefunden.</p>';
+  }catch(e){ box.innerHTML = ''; toast(spError(e), true); }
+}
+
+// ---------- Ereignisse ----------
+document.addEventListener('click', async ev => {
+  const stop = ev.target.closest('[data-stop]');
+  const el = ev.target.closest('[data-a]');
+  if(!el) return;
+  if(stop && el.dataset.a === 'closemodal' && !ev.target.closest('button[data-a="closemodal"]')) return;
+  const a = el.dataset.a, d = el.dataset;
+  switch(a){
+    case 'go': go(d.v); break;
+    case 'login': SP.login(); break;
+    case 'logout': SP.logout(); LS.del('me'); render(); break;
+    case 'setup': go('setup'); break;
+    case 'resume': go('game'); wakeLock(); break;
+    case 'teams': settings.teamCount = +d.n; saveSettings(); render(); break;
+    case 'mode': settings.mode = d.m; saveSettings(); render(); break;
+    case 'target': settings.soloTarget = +d.v; saveSettings(); render(); break;
+    case 'intro': settings.introSec = +d.v; saveSettings(); render(); break;
+    case 'blitz': settings.blitzSec = +d.v; saveSettings(); render(); break;
+    case 'ojlives': settings.ojLives = +d.v; saveSettings(); render(); break;
+    case 'full': playFull(); break;
+    case 'oj': ojGuess(d.d); break;
+    case 'ojnext': ojNext(); break;
+    case 'ojanchor': playAnchor(); break;
+    case 'endsolo': if(confirm('Runde beenden und Ergebnis speichern?')){ game.mode === 'oj' ? endOJ() : endGame(); render(); } break;
+    case 'startpos': settings.startPos = d.p; saveSettings(); render(); break;
+    case 'start': newGame(); break;
+    case 'play': playCurrent(false); break;
+    case 'again': playCurrent(true); break;
+    case 'pause': togglePause(); break;
+    case 'slot': game.placement = +d.s; saveGame(); render(); break;
+    case 'confirm': confirmPlacement(); break;
+    case 'skip': replaceSong(true); break;
+    case 'redraw': replaceSong(false); break;
+    case 'buy': buyCard(); break;
+    case 'chal': ui.challenger = +d.t; render(); break;
+    case 'cancelchal': ui.challenger = null; render(); break;
+    case 'cslot': if(ui.challenger != null) addChallenge(ui.challenger, +d.s); break;
+    case 'unchal': removeChallenge(+d.t); break;
+    case 'resolve': ui.challenger = null; resolveTurn(); saveGame(); render(); window.scrollTo(0, 0); break;
+    case 'bonus': giveBonus(); break;
+    case 'next': nextTurn(); break;
+    case 'team': teamModal(+d.t); break;
+    case 'tok': { const t = game.teams[+d.t]; t.tokens = Math.max(0, t.tokens + (+d.d)); saveGame(); teamModal(+d.t); render(); break; }
+    case 'closemodal': $('#modal').innerHTML = ''; break;
+    case 'copyuri': try{ await navigator.clipboard.writeText(SP.redirectUri()); toast('Kopiert'); }catch(e){ toast('Bitte manuell kopieren', true); } break;
+    case 'testdev': try{ const dv = await SP.pickDevice(); toast(dv ? 'Gerät gefunden: ' + dv.name : 'Kein Gerät – Spotify-App öffnen.', !dv); }catch(e){ toast(spError(e), true); } break;
+    case 'importlink': {
+      const v = ($('#plink').value || '').trim();
+      const m = v.match(/playlist[/:]([A-Za-z0-9]+)/) || v.match(/^([A-Za-z0-9]{22})$/);
+      if(!m){ toast('Das sieht nicht nach einem Playlist-Link aus.', true); break; }
+      importPlaylist(m[1]); break;
+    }
+    case 'myplaylists': showMyPlaylists(); break;
+    case 'helpplaylists': go('help'); setTimeout(() => { const e = document.getElementById('playlists'); if(e) e.scrollIntoView({ block: 'start' }); }, 0); break;
+    case 'pickpl': importPlaylist(d.id); break;
+    case 'clearcustom': if(confirm('Eigene Liste wirklich löschen?')){ LS.del('custom'); settings.srcCustom = false; saveSettings(); render(); } break;
+  }
+});
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if(el.dataset.set){
+    const k = el.dataset.set;
+    if(k === 'teamName') settings.teamNames[+el.dataset.i] = el.value;
+    else if(el.type === 'checkbox') settings[k] = el.checked;
+    else if(el.type === 'number') settings[k] = +el.value;
+    else settings[k] = el.value.trim();
+    saveSettings();
+    if(ui.view === 'setup' && el.type !== 'text') render();
+  }
+  if(el.dataset.a === 'year'){
+    const cp = customPool(); const i = +el.dataset.i;
+    if(cp[i]){ cp[i].year = parseInt(el.value, 10) || null; LS.set('custom', cp); }
+  }
+});
+
+// ---------- Start ----------
+(async () => {
+  try{ await SP.handleRedirect(); }catch(e){ toast(e.message, true); }
+  render();
+  if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
