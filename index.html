@@ -382,7 +382,8 @@ const DEFAULT_SETTINGS = {
   soloLives: 3,
   introSec: 0,       // Intro-Raten: 0 = aus, sonst Sekunden
   blitzSec: 0,       // Blitzrunde: 0 = aus, sonst Sekunden
-  ojLives: 1         // Älter oder jünger?
+  ojLives: 1,        // Älter oder jünger?
+  fullscreen: true   // Vollbild beim Spielen (blendet die Statusleiste aus)
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS, LS.get('settings', {}));
 function saveSettings(){ LS.set('settings', settings); }
@@ -963,6 +964,18 @@ function viewOJ(){
   return h;
 }
 
+// Vollbild: muss direkt aus einem Tipp heraus aufgerufen werden
+function goFull(){
+  if(!settings.fullscreen) return;
+  const el = document.documentElement;
+  if(document.fullscreenElement || document.webkitFullscreenElement) return;
+  try{
+    if(el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  }catch(e){}
+}
+const canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+
 let wl = null;
 async function wakeLock(){ try{ if('wakeLock' in navigator && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange', () => { if(ui.view === 'game') wakeLock(); });
@@ -1083,6 +1096,7 @@ function viewSetup(){
   </div>
   <p class="muted small">${pool} Songs in der Auswahl.</p>
   ${SP.connected() ? '' : `<div class="panel small">Spotify ist nicht verbunden. Du kannst trotzdem starten – dann spielt die App keine Musik (Testmodus).</div>`}
+  ${canFull() ? `<label class="check"><input type="checkbox" data-set="fullscreen" ${settings.fullscreen ? 'checked' : ''}> Vollbild beim Spielen (verdeckt die Statusleiste)</label>` : ''}
   <button class="btn primary" data-a="start">Los geht's</button>
   <button class="btn ghost" data-a="go" data-v="home">Zurück</button>`;
 }
@@ -1367,7 +1381,8 @@ function viewHelp(){
     <li>Bei den APIs „Web API“ anhaken und speichern.</li>
     <li>Unter „User Management“ die E-Mail des Spielleiter-Kontos hinzufügen.</li>
     <li>Die Client ID kopieren und hier unter ⚙️ Spotify eintragen, dann verbinden.</li>
-    <li>Vor dem Spiel einmal die Spotify-App auf dem Handy öffnen, damit es als Gerät erkannt wird. Bildschirm nicht den Mitspielern zeigen – Spotify blendet den Titel ein.</li>
+    <li>Vor dem Spiel einmal die Spotify-App auf dem Handy öffnen, damit es als Gerät erkannt wird.</li>
+    <li>Spotify zeigt den Titel in der Statusleiste. Im Vollbild (Haken bei „Neues Spiel“, oder HitBase zum Startbildschirm hinzufügen) ist sie verdeckt – nur nicht von oben nach unten wischen. Auf dem iPhone geht Vollbild leider nicht.</li>
   </ol>
   <button class="btn ghost" data-a="go" data-v="home">Zurück</button>`;
 }
@@ -1447,7 +1462,7 @@ document.addEventListener('click', async ev => {
     case 'login': SP.login(); break;
     case 'logout': SP.logout(); LS.del('me'); render(); break;
     case 'setup': go('setup'); break;
-    case 'resume': go('game'); wakeLock(); break;
+    case 'resume': goFull(); go('game'); wakeLock(); break;
     case 'teams': settings.teamCount = +d.n; saveSettings(); render(); break;
     case 'mode': settings.mode = d.m; saveSettings(); render(); break;
     case 'target': settings.soloTarget = +d.v; saveSettings(); render(); break;
@@ -1460,14 +1475,14 @@ document.addEventListener('click', async ev => {
     case 'ojanchor': playAnchor(); break;
     case 'endsolo': if(confirm('Runde beenden und Ergebnis speichern?')){ game.mode === 'oj' ? endOJ() : endGame(); render(); } break;
     case 'startpos': settings.startPos = d.p; saveSettings(); render(); break;
-    case 'start': newGame(); break;
-    case 'play': playCurrent(false); break;
+    case 'start': goFull(); newGame(); break;
+    case 'play': goFull(); playCurrent(false); break;
     case 'again': playCurrent(true); break;
     case 'pause': togglePause(); break;
     case 'slot': game.placement = +d.s; saveGame(); render(); break;
     case 'confirm': confirmPlacement(); break;
-    case 'skip': replaceSong(true); break;
-    case 'redraw': replaceSong(false); break;
+    case 'skip': goFull(); replaceSong(true); break;
+    case 'redraw': goFull(); replaceSong(false); break;
     case 'buy': buyCard(); break;
     case 'chal': ui.challenger = +d.t; render(); break;
     case 'cancelchal': ui.challenger = null; render(); break;
