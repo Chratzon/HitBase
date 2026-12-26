@@ -1166,8 +1166,8 @@ function timeline(team, mode){
           h += `<div class="slot gbad"><span class="gl" style="color:var(--bad)">✗ falsch getippt</span>${label}</div>`;
         if(i === cardAt){
           const c = game.current;
-          // grün = richtig getippt, gelb = Zeit abgelaufen, rot = falsch
-          const st = hitSlot != null ? 'hit' : game.result.timedOut ? '' : 'miss';
+          // Farbe nach Tipp des aktiven Teams: grün = richtig, gelb = Zeit abgelaufen, rot = falsch
+          const st = game.result.okActive ? 'hit' : game.result.timedOut ? '' : 'miss';
           h += `<div class="tcard new ${st}" style="--c:var(--${st === 'hit' ? 'ok' : st === 'miss' ? 'bad' : 'yellow'})"><div class="y">${c.year}</div><div class="i"><div class="nw">🎵 gehört hierhin</div><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
         }
       }
