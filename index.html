@@ -76,7 +76,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:.85rem;wor
 .tcard .i{min-width:0}
 .tcard .i div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcard .i .a{color:var(--muted);font-size:.85rem}
-.tcard.new{outline:2px solid var(--yellow)}
+.tcard.new{outline:2px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--card))}
+.tcard .nw{font-size:.72rem;font-weight:700;color:var(--yellow);text-transform:uppercase;letter-spacing:.05em}
+.slot.gok{border:2px solid var(--ok);background:rgba(52,211,153,.12);cursor:default}
+.slot.gbad{border:2px solid var(--bad);background:rgba(248,113,113,.12);cursor:default}
+.slot .gl{font-weight:700;font-size:.8rem}
 .slot{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:38px;margin:5px 0;border:2px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.85rem;cursor:pointer;padding:4px}
 .slot.sel{border-style:solid;border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--text)}
 .slot.dis{opacity:.35;pointer-events:none}
@@ -1129,7 +1133,8 @@ function timeline(team, mode){
   const act = game.teams[game.turn];
   if(mode !== 'view' && game.placement != null){
     const ok = mode === 'reveal' ? (game.result.okActive ? ' ✓' : ' ✗') : '';
-    add(game.placement, `<span class="chip" style="--c:${act.color}">${esc(act.name)}${ok}</span>`);
+    const bad = mode === 'reveal' && !game.result.okActive ? ' x' : '';
+    add(game.placement, `<span class="chip${bad}" style="--c:${act.color}">${esc(act.name)}${ok}</span>`);
   }
   if(mode === 'challenge' || mode === 'reveal'){
     const list = mode === 'reveal' ? game.result.chal : game.challenges;
@@ -1152,9 +1157,14 @@ function timeline(team, mode){
         if(!label) label = ui.challenger != null ? '＋ Token hierhin' : '';
         h += `<div class="${cls}" style="--c:${cc}" ${attrs}>${label}</div>`;
       } else if(mode === 'reveal'){
-        if(game.result.correctSlots.includes(i)) { cls += ' ro correct'; if(!label) label = '<span style="color:var(--ok)">✓ richtig wäre hier</span>'; }
-        else cls += ' ro';
-        h += `<div class="${cls}">${label}</div>`;
+        if(marks[i]){
+          const right = game.result.correctSlots.includes(i);
+          h += `<div class="slot ${right ? 'gok' : 'gbad'}"><span class="gl" style="color:var(--${right ? 'ok' : 'bad'})">${right ? '✓ richtig getippt' : '✗ falsch getippt'}</span>${label}</div>`;
+        }
+        if(i === game.result.correctSlots[0]){
+          const c = game.current;
+          h += `<div class="tcard new" style="--c:var(--yellow)"><div class="y">${c.year}</div><div class="i"><div class="nw">🎵 gehört hierhin</div><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
+        }
       }
     }
     if(i < cards.length){
