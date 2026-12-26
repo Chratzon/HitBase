@@ -78,6 +78,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:.85rem;wor
 .tcard .i .a{color:var(--muted);font-size:.85rem}
 .tcard.new{outline:2px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--card))}
 .tcard.new.hit{outline:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.tcard.new.miss{outline:3px solid var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
 .tcard .nw{font-size:.72rem;font-weight:700;color:var(--yellow);text-transform:uppercase;letter-spacing:.05em}
 .slot.gok{border:2px solid var(--ok);background:rgba(52,211,153,.12);cursor:default}
 .slot.gbad{border:2px solid var(--bad);background:rgba(248,113,113,.12);cursor:default}
@@ -1165,7 +1166,9 @@ function timeline(team, mode){
           h += `<div class="slot gbad"><span class="gl" style="color:var(--bad)">✗ falsch getippt</span>${label}</div>`;
         if(i === cardAt){
           const c = game.current;
-          h += `<div class="tcard new${hitSlot != null ? ' hit' : ''}" style="--c:var(--${hitSlot != null ? 'ok' : 'yellow'})"><div class="y">${c.year}</div><div class="i"><div class="nw">🎵 gehört hierhin</div><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
+          // grün = richtig getippt, gelb = Zeit abgelaufen, rot = falsch
+          const st = hitSlot != null ? 'hit' : game.result.timedOut ? '' : 'miss';
+          h += `<div class="tcard new ${st}" style="--c:var(--${st === 'hit' ? 'ok' : st === 'miss' ? 'bad' : 'yellow'})"><div class="y">${c.year}</div><div class="i"><div class="nw">🎵 gehört hierhin</div><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
         }
       }
     }
