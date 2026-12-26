@@ -77,6 +77,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:.85rem;wor
 .tcard .i div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcard .i .a{color:var(--muted);font-size:.85rem}
 .tcard.new{outline:2px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--card))}
+.tcard.new.hit{outline:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
 .tcard .nw{font-size:.72rem;font-weight:700;color:var(--yellow);text-transform:uppercase;letter-spacing:.05em}
 .slot.gok{border:2px solid var(--ok);background:rgba(52,211,153,.12);cursor:default}
 .slot.gbad{border:2px solid var(--bad);background:rgba(248,113,113,.12);cursor:default}
@@ -1157,13 +1158,14 @@ function timeline(team, mode){
         if(!label) label = ui.challenger != null ? '＋ Token hierhin' : '';
         h += `<div class="${cls}" style="--c:${cc}" ${attrs}>${label}</div>`;
       } else if(mode === 'reveal'){
-        if(marks[i]){
-          const right = game.result.correctSlots.includes(i);
-          h += `<div class="slot ${right ? 'gok' : 'gbad'}"><span class="gl" style="color:var(--${right ? 'ok' : 'bad'})">${right ? '✓ richtig getippt' : '✗ falsch getippt'}</span>${label}</div>`;
-        }
-        if(i === game.result.correctSlots[0]){
+        const cs = game.result.correctSlots;
+        const hitSlot = cs.find(k => marks[k]);              // richtig getippte Lücke (falls vorhanden)
+        const cardAt = hitSlot != null ? hitSlot : cs[0];
+        if(marks[i] && !cs.includes(i))
+          h += `<div class="slot gbad"><span class="gl" style="color:var(--bad)">✗ falsch getippt</span>${label}</div>`;
+        if(i === cardAt){
           const c = game.current;
-          h += `<div class="tcard new" style="--c:var(--yellow)"><div class="y">${c.year}</div><div class="i"><div class="nw">🎵 gehört hierhin</div><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
+          h += `<div class="tcard new${hitSlot != null ? ' hit' : ''}" style="--c:var(--${hitSlot != null ? 'ok' : 'yellow'})"><div class="y">${c.year}</div><div class="i"><div class="nw">🎵 gehört hierhin</div><div>${esc(c.title)}</div><div class="a">${esc(c.artist)}</div></div></div>`;
         }
       }
     }
